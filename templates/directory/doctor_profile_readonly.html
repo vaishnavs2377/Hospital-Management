@@ -1,0 +1,16 @@
+{% extends "base_staff.html" %}
+{% load halcyon_tags %}
+{% block title %}Profile — Halcyon Doctor{% endblock %}
+{% block content %}
+<h1 class="h2 mb-4">Doctor profile</h1>
+<div class="hc-card" style="max-width:640px;">
+  <h2 class="h4 mb-1">{{ doctor.full_name }}</h2>
+  <p class="text-muted small mb-3">{{ doctor.department.name }} &bull; {{ doctor.qualification }}</p>
+  <div class="small py-2 border-bottom d-flex justify-content-between"><span>Email</span><strong>{{ doctor.user.email }}</strong></div>
+  <div class="small py-2 border-bottom d-flex justify-content-between"><span>Speciality</span><strong>{{ doctor.speciality }}</strong></div>
+  <div class="small py-2 border-bottom d-flex justify-content-between"><span>Consultation fee</span><strong class="hc-tabular">{{ doctor.consultation_fee|money_inr }}</strong></div>
+  <div class="small py-2 border-bottom d-flex justify-content-between"><span>Slot length</span><strong>{{ doctor.slot_minutes }} minutes</strong></div>
+  <div class="small py-2 d-flex justify-content-between"><span>Room</span><strong>{{ doctor.room }}</strong></div>
+  <div class="hc-note mt-3 small text-muted">To update your profile or hours, ask reception.</div>
+</div>
+{% endblock %}

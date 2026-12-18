@@ -1,0 +1,65 @@
+{% extends "base_patient.html" %}
+{% load halcyon_tags static %}
+{% block title %}{{ doctor.full_name }} — Halcyon{% endblock %}
+{% block content %}
+<div class="row g-4" id="hc-slot-picker" data-doctor-id="{{ doctor.id }}" data-selected-date="{{ selected_date_iso }}">
+  <div class="col-lg-4">
+    <div class="hc-card">
+      <h1 class="h2 mb-1">{{ doctor.full_name }}</h1>
+      <div class="text-muted mb-2">{{ doctor.department.name }}</div>
+      {% status_badge "Confirmed" %}
+      <p class="small text-muted mt-3">{{ doctor.bio|default:doctor.speciality }}</p>
+      <div class="row text-center border-top border-bottom py-3 my-3">
+        <div class="col-4"><div class="hc-serif h4 mb-0">{{ doctor.experience_years }}</div><small class="text-muted">years</small></div>
+        <div class="col-4"><div class="hc-serif h4 mb-0">{{ doctor.slot_minutes }} min</div><small class="text-muted">per visit</small></div>
+        <div class="col-4"><div class="hc-serif h4 mb-0 hc-tabular">{{ doctor.consultation_fee|money_inr }}</div><small class="text-muted">fee</small></div>
+      </div>
+      <div class="small mb-2"><strong>Qualifications:</strong> {{ doctor.qualification }}</div>
+      <div class="small mb-3"><strong>Room:</strong> {{ doctor.room }}</div>
+      <h2 class="h6">Weekly hours</h2>
+      {% for wh in weekly_hours %}
+        <div class="d-flex justify-content-between small py-1 border-bottom">
+          <span>{{ wh.get_weekday_display }}</span>
+          <span class="hc-tabular">{{ wh.start|time:"H:i" }} to {{ wh.end|time:"H:i" }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="hc-card">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h4 mb-0">Choose a date and time</h2>
+        <span class="small text-muted" id="hc-open-count"></span>
+      </div>
+      <div class="d-flex gap-2 overflow-auto pb-2 mb-3">
+        {% for d in date_strip %}
+          <button type="button" class="btn btn-hc-outline btn-sm flex-shrink-0 {% if d.iso == selected_date_iso %}btn-hc-primary{% endif %}" data-date-pill="{{ d.iso }}">
+            <div>{{ d.date|date:"D" }}</div>
+            <strong class="hc-tabular">{{ d.date|date:"d M" }}</strong>
+          </button>
+        {% endfor %}
+      </div>
+
+      <div class="mb-3">
+        <div class="small fw-semibold mb-2" id="hc-date-label">{{ selected_date|date:"l d F Y" }}</div>
+        <div class="hc-ruler mb-3" id="hc-live-ruler"></div>
+      </div>
+
+      <div class="row g-2 mb-3" id="hc-slots-grid"></div>
+
+      <div class="hc-note small text-muted mb-3">Times starting within the next hour are hidden for online booking.</div>
+
+      <form action="/book/details/" method="get" class="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-3 border-top">
+        <input type="hidden" name="slot_id" id="hc-selected-slot-id">
+        <div class="small">
+          <div class="fw-semibold" id="hc-chosen-summary">Select an open time slot</div>
+          <div class="text-muted">{{ doctor.full_name }}, {{ doctor.slot_minutes }} minutes, {{ doctor.consultation_fee|money_inr }}</div>
+        </div>
+        <button type="submit" id="hc-continue-btn" class="btn btn-hc-primary px-4" disabled>Continue to visit details</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/slot_picker.js' %}"></script>{% endblock %}

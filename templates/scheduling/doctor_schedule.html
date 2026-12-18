@@ -1,0 +1,49 @@
+{% extends "base_staff.html" %}
+{% block title %}My schedule — Halcyon Doctor{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <h1 class="h2 mb-0">My schedule</h1>
+  <p class="text-muted small mb-0">Read-only hours, leave and holidays. Changes are requested through reception.</p>
+</div>
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="hc-card">
+      <h2 class="h5 mb-3">This week ({{ week_days.0|date:"d M" }} – {{ week_days.6|date:"d M" }})</h2>
+      {% for s in slots %}
+        <div class="d-flex justify-content-between py-1 border-bottom small">
+          <span class="hc-tabular">{{ s.date|date:"D d M" }} {{ s.start_time|time:"H:i" }}</span>
+          <span>
+            {% if s.status == 'booked' %}Booked{% else %}{{ s.get_status_display }}{% endif %}
+          </span>
+        </div>
+      {% empty %}
+        <p class="text-muted small mb-0">No slots this week.</p>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="col-lg-4 d-flex flex-column gap-3">
+    <div class="hc-card">
+      <h2 class="h6 mb-2">Weekly hours ({{ doctor.slot_minutes }} min slots)</h2>
+      {% for h in hours %}
+        <div class="d-flex justify-content-between small py-1 border-bottom"><span>{{ h.get_weekday_display }}</span><span class="hc-tabular">{{ h.start|time:"H:i" }} to {{ h.end|time:"H:i" }}</span></div>
+      {% endfor %}
+    </div>
+    <div class="hc-card">
+      <h2 class="h6 mb-2">Your leave</h2>
+      {% for lv in leaves %}
+        <div class="small py-1 border-bottom">{{ lv.from_date }} to {{ lv.to_date }} ({{ lv.reason }})</div>
+      {% empty %}
+        <div class="small text-muted">No upcoming leave.</div>
+      {% endfor %}
+    </div>
+    <div class="hc-card">
+      <h2 class="h6 mb-2">Hospital holidays</h2>
+      {% for hol in holidays %}
+        <div class="d-flex justify-content-between small py-1 border-bottom"><span>{{ hol.date }}</span><span>{{ hol.name }}</span></div>
+      {% empty %}
+        <div class="small text-muted">No upcoming holidays.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

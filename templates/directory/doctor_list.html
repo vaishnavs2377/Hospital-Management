@@ -1,0 +1,79 @@
+{% extends "base_patient.html" %}
+{% load halcyon_tags %}
+{% block title %}Find a doctor — Halcyon{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <h1 class="h2 mb-0">Find a doctor</h1>
+  <form method="get" class="d-flex gap-2">
+    <input name="q" value="{{ q }}" class="form-control" placeholder="Search by name, speciality or department">
+    <button type="submit" class="btn btn-hc-primary px-4">Search</button>
+  </form>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-3">
+    <div class="hc-card">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <strong>Filters</strong>
+        <a href="/doctors/" class="small text-decoration-none">Clear all</a>
+      </div>
+      <form method="get">
+        <input type="hidden" name="q" value="{{ q }}">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Department</label>
+          <select name="department" class="form-select form-select-sm">
+            <option value="">All departments</option>
+            {% for d in departments %}
+              <option value="{{ d.id }}" {% if selected_dept == d.id|stringformat:"s" %}selected{% endif %}>{{ d.name }} ({{ d.active_docs }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Available</label>
+          <select name="available" class="form-select form-select-sm">
+            <option value="any" {% if avail == 'any' %}selected{% endif %}>Any day</option>
+            <option value="today" {% if avail == 'today' %}selected{% endif %}>Today</option>
+            <option value="week" {% if avail == 'week' %}selected{% endif %}>Within a week</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-hc-outline btn-sm w-100">Apply</button>
+      </form>
+    </div>
+  </div>
+  <div class="col-lg-9 d-flex flex-column gap-3">
+    <div class="small text-muted">{{ doctor_cards|length }} doctor{{ doctor_cards|length|pluralize }} accepting appointments</div>
+    {% for card in doctor_cards %}
+    <div class="hc-card d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <h2 class="h4 mb-1">{{ card.doctor.full_name }}</h2>
+        <div class="small text-muted mb-2">{{ card.doctor.department.name }}, {{ card.doctor.qualification }}</div>
+        <div class="d-flex flex-wrap gap-3 small">
+          <span>{{ card.doctor.experience_years }} years</span>
+          <span class="hc-tabular">{{ card.doctor.consultation_fee|money_inr }} consultation</span>
+          <span>{{ card.doctor.room }}</span>
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-4">
+        <div class="d-none d-md-block">
+          <div class="small text-muted mb-1">Open slots, next 14 days</div>
+          <div class="d-flex align-items-end gap-1" style="height:30px;">
+            {% for b in card.bars_14 %}
+              <span style="width:5px;height:{{ b.height }}px;border-radius:3px;background:{% if b.count > 0 %}var(--hc-cypress){% else %}var(--hc-line){% endif %};" title="{{ b.date }}: {{ b.count }} open"></span>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="text-end">
+          <div class="small text-muted">Next open</div>
+          <div class="fw-semibold small hc-tabular mb-2">
+            {% if card.next_slot %}{{ card.next_slot.date|date:"D d M" }}, {{ card.next_slot.start_time|time:"H:i" }}{% else %}No open slots{% endif %}
+          </div>
+          <a href="/doctors/{{ card.doctor.slug }}/" class="btn btn-hc-primary btn-sm px-4">Book</a>
+        </div>
+      </div>
+    </div>
+    {% empty %}
+    <div class="hc-card text-center py-5 text-muted">No doctors match your filters.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

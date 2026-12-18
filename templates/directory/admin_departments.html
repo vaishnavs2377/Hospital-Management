@@ -1,0 +1,53 @@
+{% extends "base_staff.html" %}
+{% load halcyon_tags %}
+{% block title %}Departments — Halcyon Admin{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <h1 class="h2 mb-0">Departments</h1>
+  <p class="text-muted small mb-0">Deactivating a department hides it from patient booking while keeping all past appointments.</p>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="hc-card">
+      <table class="table align-middle hc-responsive-table mb-0">
+        <thead><tr><th>Department</th><th>Doctors</th><th>Location</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          {% for dept in departments %}
+          <tr>
+            <td><strong>{{ dept.name }}</strong><div class="small text-muted">{{ dept.description }}</div></td>
+            <td>{{ dept.doctor_count }}</td>
+            <td class="small">{{ dept.building_block }} {{ dept.floor }}</td>
+            <td>{% if dept.is_active %}{% status_badge "Confirmed" %}{% else %}{% status_badge "Blocked" %}{% endif %}</td>
+            <td class="text-end">
+              <form method="post" class="d-inline">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="toggle_active">
+                <input type="hidden" name="department_id" value="{{ dept.id }}">
+                <button type="submit" class="btn btn-hc-outline btn-sm">{% if dept.is_active %}Deactivate{% else %}Activate{% endif %}</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="hc-card">
+      <h2 class="h5 mb-3">Add department</h2>
+      <form method="post">
+        {% csrf_token %}
+        {% for field in form %}
+          <div class="mb-2">
+            <label class="form-label small mb-1" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<div class="text-danger small">{{ field.errors.0 }}</div>{% endif %}
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-hc-primary w-100 mt-2">Save department</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "base_staff.html" %}
+{% block title %}Hours, leave and holidays — Halcyon Admin{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h2 mb-0">Hours, leave and holidays</h1>
+    <p class="text-muted small mb-0">Slots are generated for a rolling 30-day window. Running generation twice never creates duplicates.</p>
+  </div>
+  <form method="post" action="/admin/schedule/generate/">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-hc-primary">Generate 30-day slots</button>
+  </form>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="hc-card mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 mb-0">Weekly hours</h2>
+        <form method="get" class="d-flex gap-2">
+          <select name="doctor" class="form-select form-select-sm" onchange="this.form.submit()">
+            {% for d in doctors %}
+              <option value="{{ d.id }}" {% if selected_doctor and selected_doctor.id == d.id %}selected{% endif %}>{{ d.full_name }}</option>
+            {% endfor %}
+          </select>
+        </form>
+      </div>
+      <ul class="list-group list-group-flush mb-3">
+        {% for h in hours %}
+          <li class="list-group-item d-flex justify-content-between px-0">
+            <span>{{ h.get_weekday_display }}</span>
+            <span class="hc-tabular">{{ h.start|time:"H:i" }} to {{ h.end|time:"H:i" }}</span>
+          </li>
+        {% empty %}
+          <li class="list-group-item px-0 text-muted small">No weekly hours set for this doctor.</li>
+        {% endfor %}
+      </ul>
+      <form method="post" class="row g-2">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save_hours">
+        <div class="col-12">{{ hours_form.doctor }}</div>
+        <div class="col-4">{{ hours_form.weekday }}</div>
+        <div class="col-4">{{ hours_form.start }}</div>
+        <div class="col-4">{{ hours_form.end }}</div>
+        <div class="col-12"><button type="submit" class="btn btn-hc-outline btn-sm w-100">Save hours &amp; regenerate</button></div>
+      </form>
+    </div>
+
+    <div class="hc-card">
+      <h2 class="h5 mb-3">Hospital holidays</h2>
+      <ul class="list-group list-group-flush mb-3">
+        {% for hol in holidays %}
+          <li class="list-group-item d-flex justify-content-between px-0">
+            <span>{{ hol.date }}</span><span>{{ hol.name }}</span>
+          </li>
+        {% empty %}
+          <li class="list-group-item px-0 text-muted small">No holidays added.</li>
+        {% endfor %}
+      </ul>
+      <form method="post" class="row g-2">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_holiday">
+        <div class="col-5">{{ holiday_form.date }}</div>
+        <div class="col-7">{{ holiday_form.name }}</div>
+        <div class="col-12"><button type="submit" class="btn btn-hc-outline btn-sm w-100">Add holiday</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="hc-card">
+      <h2 class="h5 mb-3">Add leave</h2>
+      {% if clashes %}
+        <div class="hc-note hc-note-warning mb-3">
+          <strong>{{ clashes|length }} confirmed appointment(s) fall in this leave:</strong>
+          <ul class="mb-0 mt-1 ps-3">
+            {% for appt in clashes %}
+              <li>{{ appt.reference }} — {{ appt.patient.full_name }} ({{ appt.slot.date }} {{ appt.slot.start_time|time:"H:i" }})</li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_leave">
+        {% for field in leave_form %}
+          <div class="mb-2">
+            <label class="form-label small mb-1" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<div class="text-danger small">{{ field.errors.0 }}</div>{% endif %}
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-hc-primary w-100 mt-2">Add leave and block slots</button>
+      </form>
+      <hr>
+      <h3 class="h6">Recent leave</h3>
+      <ul class="list-unstyled small mb-0">
+        {% for lv in leaves %}
+          <li class="py-1 border-bottom">{{ lv.doctor.full_name }}: {{ lv.from_date }} to {{ lv.to_date }} ({{ lv.reason }})</li>
+        {% empty %}
+          <li class="text-muted">No leave entries.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
