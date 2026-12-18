@@ -33,10 +33,9 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
   const map = L.map("halcyon-map").setView([10.7867, 76.6548], 15);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-    subdomains: "abcd",
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
     maxZoom: 19,
-    attribution: "&copy; OpenStreetMap contributors &copy; CARTO"
+    attribution: "Tiles &copy; Esri"
   }).addTo(map);
   L.marker([10.7867, 76.6548]).addTo(map).bindPopup("<b>Halcyon Clinic</b><br>14 Stadium Bypass Road, Palakkad").openPopup();
   L.marker([10.7745, 76.6510]).addTo(map).bindPopup("Palakkad Town Railway Station");
