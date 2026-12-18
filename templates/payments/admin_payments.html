@@ -1,0 +1,80 @@
+{% extends "base_staff.html" %}
+{% load halcyon_tags %}
+{% block title %}Payments — Halcyon Admin{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h2 mb-0">Payments</h1>
+    <p class="text-muted small mb-0">Online and desk payments, refunds</p>
+  </div>
+  <a href="?export=csv" class="btn btn-hc-outline btn-sm">Export CSV</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="hc-card"><div class="hc-serif h2 mb-0 hc-tabular">{{ collected_today|money_inr }}</div><small class="text-muted">Collected today</small></div></div>
+  <div class="col-6 col-md-3"><div class="hc-card"><div class="hc-serif h2 mb-0 hc-tabular">{{ to_collect_desk|money_inr }}</div><small class="text-muted">To collect at desk</small></div></div>
+  <div class="col-6 col-md-3"><div class="hc-card"><div class="hc-serif h2 mb-0 hc-tabular text-danger">{{ refunds_waiting|money_inr }}</div><small class="text-muted">Refunds waiting</small></div></div>
+  <div class="col-6 col-md-3"><div class="hc-card"><div class="hc-serif h2 mb-0 hc-tabular">{{ failed_count }}</div><small class="text-muted">Failed attempts</small></div></div>
+</div>
+
+<div class="hc-card">
+  <form method="get" class="row g-2 mb-3">
+    <div class="col-sm-3">
+      <select name="method" class="form-select form-select-sm">
+        <option value="">All methods</option>
+        <option value="upi" {% if method_f == 'upi' %}selected{% endif %}>UPI</option>
+        <option value="card" {% if method_f == 'card' %}selected{% endif %}>Card</option>
+        <option value="desk" {% if method_f == 'desk' %}selected{% endif %}>Pay at desk</option>
+      </select>
+    </div>
+    <div class="col-sm-3">
+      <select name="status" class="form-select form-select-sm">
+        <option value="">All statuses</option>
+        <option value="paid" {% if status_f == 'paid' %}selected{% endif %}>Paid</option>
+        <option value="pay_at_desk" {% if status_f == 'pay_at_desk' %}selected{% endif %}>Pay at desk</option>
+        <option value="refund_due" {% if status_f == 'refund_due' %}selected{% endif %}>Refund due</option>
+        <option value="refunded" {% if status_f == 'refunded' %}selected{% endif %}>Refunded</option>
+        <option value="failed" {% if status_f == 'failed' %}selected{% endif %}>Failed</option>
+      </select>
+    </div>
+    <div class="col-sm-4"><input name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Search patient or reference"></div>
+    <div class="col-sm-2"><button class="btn btn-hc-outline btn-sm w-100">Filter</button></div>
+  </form>
+
+  <table class="table align-middle hc-responsive-table mb-0">
+    <thead><tr><th>Time</th><th>Booking</th><th>Patient</th><th>Method</th><th>Amount</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      {% for p in payments %}
+      <tr>
+        <td class="hc-tabular small">{{ p.created_at|date:"d M, H:i" }}</td>
+        <td class="hc-tabular fw-semibold">{% if p.appointment %}{{ p.appointment.reference }}{% else %}—{% endif %}</td>
+        <td>{{ p.patient.full_name }}</td>
+        <td class="small">{{ p.get_method_display }}</td>
+        <td class="hc-tabular fw-semibold">{{ p.amount|money_inr }}</td>
+        <td><span class="hc-badge {% if p.status == 'paid' %}hc-status-confirmed{% elif p.status == 'refunded' %}hc-status-completed{% elif p.status == 'failed' %}hc-status-cancelled{% else %}hc-status-no-show{% endif %}"><span class="hc-badge-dot"></span><span>{{ p.get_status_display }}</span></span></td>
+        <td class="text-end">
+          {% if p.status == 'pay_at_desk' %}
+            <form method="post" class="d-inline">
+              {% csrf_token %}<input type="hidden" name="action" value="mark_received"><input type="hidden" name="payment_id" value="{{ p.id }}">
+              <button type="submit" class="btn btn-hc-primary btn-sm">Mark received</button>
+            </form>
+          {% elif p.status == 'refund_due' %}
+            <form method="post" class="d-inline">
+              {% csrf_token %}<input type="hidden" name="action" value="issue_refund"><input type="hidden" name="payment_id" value="{{ p.id }}">
+              <button type="submit" class="btn btn-hc-primary btn-sm">Refund {{ p.amount|money_inr }}</button>
+            </form>
+          {% elif p.status == 'failed' %}
+            <form method="post" class="d-inline">
+              {% csrf_token %}<input type="hidden" name="action" value="send_link"><input type="hidden" name="payment_id" value="{{ p.id }}">
+              <button type="submit" class="btn btn-hc-outline btn-sm">Send link</button>
+            </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="text-center text-muted py-4">No payments recorded yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

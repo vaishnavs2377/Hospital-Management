@@ -1,0 +1,72 @@
+{% extends "base_patient.html" %}
+{% load halcyon_tags %}
+{% block title %}Your profile — Halcyon{% endblock %}
+{% block content %}
+<h1 class="h2 mb-4">Your profile</h1>
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="hc-card p-4">
+      <h2 class="h5 mb-3">Personal details</h2>
+      <form method="post">
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label small">Full name</label>
+            {{ form.full_name }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small">Date of birth</label>
+            <input class="form-control" value="{{ patient.date_of_birth|date:'d M Y'|default:'Not set' }}" readonly>
+            <div class="form-text">Ask reception to correct this.</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small">Mobile number</label>
+            {{ form.mobile }}
+            {% if form.mobile.errors %}<div class="text-danger small">{{ form.mobile.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small">Email</label>
+            <input class="form-control" value="{{ patient.email|default:request.user.email }}" readonly>
+            <div class="form-text">This is your sign-in. Ask reception to change it.</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small">Gender</label>
+            {{ form.gender }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small">Address</label>
+            {{ form.address }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small">Emergency contact name</label>
+            {{ form.emergency_contact_name }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small">Emergency contact phone</label>
+            {{ form.emergency_contact_phone }}
+          </div>
+          <div class="col-12 pt-2">
+            <button type="submit" class="btn btn-hc-primary">Save changes</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="hc-card">
+      <h2 class="h5 mb-3">Recent receipts</h2>
+      {% for r in receipts %}
+        <div class="d-flex justify-content-between align-items-center py-2 border-bottom small">
+          <div>
+            <div class="fw-semibold">{{ r.slot.doctor.department.name }}</div>
+            <div class="text-muted">{{ r.created_at|date:"d M Y" }}</div>
+          </div>
+          <a href="/receipts/{{ r.id }}/" class="btn btn-hc-outline btn-sm hc-tabular">{{ r.amount|money_inr }}</a>
+        </div>
+      {% empty %}
+        <p class="small text-muted mb-0">No receipts yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

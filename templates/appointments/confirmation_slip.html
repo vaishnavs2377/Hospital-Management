@@ -1,0 +1,60 @@
+{% extends "base_patient.html" %}
+{% load halcyon_tags static %}
+{% block title %}Appointment confirmed — {{ appointment.reference }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/print_slip.css' %}">{% endblock %}
+{% block content %}
+<div class="row g-4 align-items-start">
+  <div class="col-lg-6 no-print">
+    <div class="mb-2">{% status_badge appointment.status %}</div>
+    <h1 class="display-6 mb-2">Your appointment is confirmed</h1>
+    <p class="text-muted mb-4">We sent the slip to {{ appointment.contact_email|default:"your email" }}. You can also find it any time under My appointments.</p>
+    <div class="hc-card mb-4">
+      <div class="d-flex justify-content-between py-2 border-bottom small"><span>Reference</span><strong class="hc-tabular">{{ appointment.reference }}</strong></div>
+      <div class="d-flex justify-content-between py-2 border-bottom small"><span>Doctor</span><strong>{{ appointment.doctor.full_name }}, {{ appointment.doctor.department.name }}</strong></div>
+      <div class="d-flex justify-content-between py-2 border-bottom small"><span>When</span><strong class="hc-tabular">{{ appointment.slot.date|date:"D d M Y" }}, {{ appointment.slot.start_time|time:"H:i" }}</strong></div>
+      <div class="d-flex justify-content-between py-2 small"><span>Where</span><strong>{{ appointment.doctor.room }}</strong></div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" onclick="window.print()" class="btn btn-hc-primary">Download / Print slip</button>
+      <a href="/appointments/{{ appointment.reference }}/calendar.ics" class="btn btn-hc-outline">Add to calendar</a>
+      <a href="/find-us/" class="btn btn-hc-outline">Get directions</a>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="hc-card hc-slip-card p-0 overflow-hidden">
+      <div class="p-3 text-white d-flex justify-content-between align-items-center" style="background-color: var(--hc-deep-cypress);">
+        <span class="hc-serif fs-5">Halcyon</span>
+        <small class="text-white-50">Appointment slip</small>
+      </div>
+      <div class="p-4">
+        <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+          <div>
+            <div class="small text-muted">Reference</div>
+            <div class="h4 hc-tabular mb-2">{{ appointment.reference }}</div>
+            <div class="small text-muted">Patient</div>
+            <div class="fw-semibold mb-2">{{ appointment.patient.full_name }}</div>
+            <div class="small text-muted">Doctor</div>
+            <div class="fw-semibold">{{ appointment.doctor.full_name }}, {{ appointment.doctor.department.name }}</div>
+          </div>
+          {% if qr_base64 %}
+            <img src="data:image/png;base64,{{ qr_base64 }}" alt="Appointment QR code" style="width:110px;height:110px;">
+          {% endif %}
+        </div>
+        <div class="row g-2 border-top border-bottom py-2 my-3 small">
+          <div class="col-4"><span class="text-muted d-block">Date</span><strong class="hc-tabular">{{ appointment.slot.date|date:"D d M Y" }}</strong></div>
+          <div class="col-4"><span class="text-muted d-block">Time</span><strong class="hc-tabular">{{ appointment.slot.start_time|time:"H:i" }}</strong></div>
+          <div class="col-4"><span class="text-muted d-block">Room</span><strong>{{ appointment.doctor.room }}</strong></div>
+        </div>
+        {% if payment %}
+        <div class="d-flex justify-content-between small mb-2">
+          <span class="text-muted">{% if payment.status == 'paid' %}Paid{% else %}Due at desk{% endif %}</span>
+          <strong class="hc-tabular">{{ payment.amount|money_inr }} ({{ payment.get_method_display }})</strong>
+        </div>
+        {% endif %}
+        <div class="hc-note small text-muted mb-0">Please arrive 15 minutes early and show this slip at reception. Cancel up to 2 hours before the slot from My appointments.</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

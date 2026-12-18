@@ -1,0 +1,51 @@
+{% extends "base_patient.html" %}
+{% load halcyon_tags %}
+{% block title %}Payment — Halcyon{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="hc-card p-4">
+      <h1 class="h2 mb-3">Pay with</h1>
+      <form method="post">
+        {% csrf_token %}
+        <div class="d-flex flex-column gap-2 mb-4">
+          <label class="hc-card p-3 d-flex justify-content-between align-items-center">
+            <div><input type="radio" name="method" value="upi" checked class="form-check-input me-2"> <strong>UPI</strong> <span class="small text-muted">— Any UPI app, QR or ID</span></div>
+            <span class="hc-tabular fw-semibold">{{ total_online|money_inr }}</span>
+          </label>
+          <label class="hc-card p-3 d-flex justify-content-between align-items-center">
+            <div><input type="radio" name="method" value="card" class="form-check-input me-2"> <strong>Debit or credit card</strong> <span class="small text-muted">— Visa, Mastercard, RuPay</span></div>
+            <span class="hc-tabular fw-semibold">{{ total_online|money_inr }}</span>
+          </label>
+          <label class="hc-card p-3 d-flex justify-content-between align-items-center">
+            <div><input type="radio" name="method" value="netbanking" class="form-check-input me-2"> <strong>Net banking</strong> <span class="small text-muted">— All major banks</span></div>
+            <span class="hc-tabular fw-semibold">{{ total_online|money_inr }}</span>
+          </label>
+          <label class="hc-card p-3 d-flex justify-content-between align-items-center">
+            <div><input type="radio" name="method" value="wallet" class="form-check-input me-2"> <strong>Wallets</strong> <span class="small text-muted">— Saved balance</span></div>
+            <span class="hc-tabular fw-semibold">{{ total_online|money_inr }}</span>
+          </label>
+          <label class="hc-card p-3 d-flex justify-content-between align-items-center">
+            <div><input type="radio" name="method" value="desk" class="form-check-input me-2"> <strong>Pay at the hospital</strong> <span class="small text-muted">— Reserve now, pay at desk (no online fee)</span></div>
+            <span class="hc-tabular fw-semibold">{{ consultation_fee|money_inr }}</span>
+          </label>
+        </div>
+        <button type="submit" class="btn btn-hc-primary px-4">Continue</button>
+      </form>
+      <div class="hc-note mt-3 small text-muted">Payments are taken on the gateway's hosted checkout. Card and UPI details never reach Halcyon servers.</div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="hc-card">
+      <h2 class="h5 mb-3">Your appointment</h2>
+      <div class="fw-semibold">{{ slot.doctor.full_name }}</div>
+      <div class="small text-muted mb-3">{{ slot.doctor.department.name }}</div>
+      <div class="small mb-2 hc-tabular">{{ slot.date|date:"l d F Y" }}, {{ slot.start_time|time:"H:i" }}</div>
+      <hr>
+      <div class="d-flex justify-content-between small mb-1"><span>Consultation fee</span><span class="hc-tabular">{{ consultation_fee|money_inr }}</span></div>
+      <div class="d-flex justify-content-between small mb-2"><span>Online booking fee</span><span class="hc-tabular">{{ booking_fee|money_inr }}</span></div>
+      <div class="d-flex justify-content-between fw-semibold border-top pt-2"><span>Total (online)</span><span class="hc-tabular">{{ total_online|money_inr }}</span></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

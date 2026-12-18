@@ -1,0 +1,75 @@
+{% extends "base_staff.html" %}
+{% load halcyon_tags %}
+{% block title %}Patients — Halcyon Admin{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h2 mb-0">Patients</h1>
+    <p class="text-muted small mb-0">{{ total_online }} registered, {{ total_walkin }} walk-in</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="hc-card">
+      <form method="get" class="row g-2 mb-3">
+        <div class="col-sm-6"><input name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Name, phone or ID"></div>
+        <div class="col-sm-4">
+          <select name="kind" class="form-select form-select-sm">
+            <option value="all" {% if kind == 'all' %}selected{% endif %}>All</option>
+            <option value="online" {% if kind == 'online' %}selected{% endif %}>Online</option>
+            <option value="walkin" {% if kind == 'walkin' %}selected{% endif %}>Walk-in</option>
+          </select>
+        </div>
+        <div class="col-sm-2"><button class="btn btn-hc-outline btn-sm w-100">Filter</button></div>
+      </form>
+      <table class="table align-middle hc-responsive-table mb-0">
+        <thead><tr><th>Patient</th><th>Mobile</th><th>Type</th></tr></thead>
+        <tbody>
+          {% for p in patients %}
+          <tr>
+            <td><a href="?selected={{ p.id }}" class="text-decoration-none text-dark fw-semibold">{{ p.full_name }}</a><div class="small text-muted">{{ p.patient_code }}</div></td>
+            <td class="hc-tabular small">{{ p.mobile }}</td>
+            <td>{% if p.walk_in %}<span class="hc-badge hc-status-no-show">Walk-in</span>{% else %}<span class="hc-badge hc-status-confirmed">Online</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="col-lg-4 d-flex flex-column gap-3">
+    <div class="hc-card">
+      {% if selected %}
+        <h2 class="h5 mb-1">{{ selected.full_name }}</h2>
+        <div class="small text-muted mb-2">{{ selected.patient_code }} &bull; {{ selected.mobile }}</div>
+        {% if selected.user %}
+          <form method="post" class="mb-3">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="send_reset">
+            <input type="hidden" name="patient_id" value="{{ selected.id }}">
+            <button type="submit" class="btn btn-hc-outline btn-sm">Send password reset</button>
+          </form>
+        {% endif %}
+        <h3 class="h6">Appointment history</h3>
+        {% for a in history %}
+          <div class="d-flex justify-content-between py-1 border-bottom small">
+            <span class="hc-tabular">{{ a.slot.date|date:"d M" }} {{ a.slot.start_time|time:"H:i" }}</span>
+            {% status_badge a.status %}
+          </div>
+        {% empty %}
+          <p class="small text-muted mb-0">No appointments yet.</p>
+        {% endfor %}
+      {% endif %}
+    </div>
+    <div class="hc-card">
+      <h2 class="h6 mb-2">+ Register walk-in</h2>
+      <form method="post">
+        {% csrf_token %}
+        <input name="full_name" class="form-control form-control-sm mb-2" placeholder="Full name" required>
+        <input name="mobile" class="form-control form-control-sm mb-2" placeholder="Mobile (+91 ...)" required>
+        <button type="submit" class="btn btn-hc-primary btn-sm w-100">Register walk-in</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

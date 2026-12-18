@@ -1,0 +1,9 @@
+Your Halcyon Clinic appointment is confirmed.
+
+Reference: {{ appointment.reference }}
+Patient: {{ appointment.patient.full_name }}
+Doctor: {{ appointment.doctor.full_name }} ({{ appointment.doctor.department.name }})
+Date & Time: {{ appointment.slot.date|date:"D d M Y" }} at {{ appointment.slot.start_time|time:"H:i" }}
+Room: {{ appointment.doctor.room }}
+
+Please arrive 15 minutes early. You can cancel up to 2 hours before the slot from My appointments.

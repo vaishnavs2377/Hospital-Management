@@ -1,0 +1,7 @@
+Your Halcyon Clinic appointment has been rescheduled.
+
+Reference: {{ appointment.reference }}
+Doctor: {{ appointment.doctor.full_name }}
+Previous slot: {{ old_slot.date|date:"D d M Y" }} at {{ old_slot.start_time|time:"H:i" }}
+New slot: {{ new_slot.date|date:"D d M Y" }} at {{ new_slot.start_time|time:"H:i" }}
+Reason: {{ reason }}

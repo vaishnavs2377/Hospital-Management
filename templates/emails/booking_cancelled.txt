@@ -1,0 +1,6 @@
+Your Halcyon Clinic appointment has been cancelled.
+
+Reference: {{ appointment.reference }}
+Doctor: {{ appointment.doctor.full_name }}
+Original slot: {{ appointment.slot.date|date:"D d M Y" }} at {{ appointment.slot.start_time|time:"H:i" }}
+{% if refund_amount %}Refund: ₹{{ refund_amount }} will be refunded within 3 to 5 working days.{% endif %}

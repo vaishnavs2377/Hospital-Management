@@ -1,0 +1,93 @@
+{% extends "base_patient.html" %}
+{% load halcyon_tags %}
+{% block title %}Dashboard — Halcyon{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h2 mb-0">Good day, {{ patient.full_name }}</h1>
+    <p class="text-muted small mb-0">{{ today_ist|date:"l d F Y" }}. You have {{ upcoming|length }} upcoming appointment{{ upcoming|length|pluralize }}.</p>
+  </div>
+  <a href="/doctors/" class="btn btn-hc-primary">+ Book an appointment</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    {% if next_appt %}
+    <div class="hc-card p-0 overflow-hidden mb-4">
+      <div class="row g-0">
+        <div class="col-sm-4 p-4 text-white" style="background-color: var(--hc-deep-cypress);">
+          <div class="small text-white-50">{{ next_appt.slot.date|date:"l" }}</div>
+          <div class="hc-serif display-4 text-white lh-1">{{ next_appt.slot.date|date:"d" }}</div>
+          <div class="small text-white-50 mb-3">{{ next_appt.slot.date|date:"F Y" }}</div>
+          <div class="hc-tabular fw-semibold">{{ next_appt.slot.start_time|time:"H:i" }}</div>
+          <div class="small text-white-50">{{ next_appt.doctor.slot_minutes }} minutes</div>
+        </div>
+        <div class="col-sm-8 p-4">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <span class="small text-muted">Your next appointment</span>
+            {% status_badge next_appt.status %}
+          </div>
+          <h2 class="h4 mb-1">{{ next_appt.doctor.full_name }}</h2>
+          <div class="small text-muted mb-2">{{ next_appt.doctor.department.name }}, {{ next_appt.visit_type }}</div>
+          <div class="small mb-3">{{ next_appt.doctor.room }} &bull; <strong class="hc-tabular">{{ next_appt.reference }}</strong></div>
+          <div class="d-flex flex-wrap gap-2">
+            <a href="/book/confirmed/{{ next_appt.reference }}/" class="btn btn-hc-primary btn-sm">View slip</a>
+            <a href="/find-us/" class="btn btn-hc-outline btn-sm">Get directions</a>
+            {% if not next_can_cancel %}
+              <span class="small text-muted align-self-center">Within 2h: call reception to cancel</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="hc-card mb-4 text-center py-4">
+      <p class="text-muted mb-3">You have no upcoming appointments.</p>
+      <a href="/doctors/" class="btn btn-hc-primary">Find a doctor</a>
+    </div>
+    {% endif %}
+
+    <div class="hc-card">
+      <h2 class="h5 mb-3">Recent &amp; upcoming</h2>
+      {% for a in upcoming %}
+        <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+          <div><strong class="hc-tabular">{{ a.slot.date|date:"d M" }} {{ a.slot.start_time|time:"H:i" }}</strong> — {{ a.doctor.full_name }}</div>
+          {% status_badge a.status %}
+        </div>
+      {% endfor %}
+      {% for a in past %}
+        <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+          <div><span class="hc-tabular text-muted">{{ a.slot.date|date:"d M" }} {{ a.slot.start_time|time:"H:i" }}</span> — {{ a.doctor.full_name }}</div>
+          {% status_badge a.status %}
+        </div>
+      {% endfor %}
+      {% for a in cancelled %}
+        <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+          <div><span class="hc-tabular text-muted">{{ a.slot.date|date:"d M" }} {{ a.slot.start_time|time:"H:i" }}</span> — {{ a.doctor.full_name }}</div>
+          {% status_badge a.status %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="hc-card mb-4">
+      <h2 class="h6 mb-3">Book again</h2>
+      {% for doc in book_again %}
+        <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+          <div><div class="fw-semibold small">{{ doc.full_name }}</div><div class="text-muted" style="font-size:12px;">{{ doc.department.name }}</div></div>
+          <a href="/doctors/{{ doc.slug }}/" class="btn btn-hc-outline btn-sm">Book</a>
+        </div>
+      {% empty %}
+        <p class="small text-muted mb-0">Doctors you visit will appear here for quick rebooking.</p>
+      {% endfor %}
+    </div>
+    <div class="hc-card">
+      <h2 class="h6 mb-1">Need to change something?</h2>
+      <p class="small text-muted mb-2">Within 2 hours of your slot, only reception can cancel or move it.</p>
+      <div class="fw-semibold hc-tabular">{{ clinic.phone }}</div>
+      <div class="small text-muted">8:00 to 18:00</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

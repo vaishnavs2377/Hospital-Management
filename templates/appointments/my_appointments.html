@@ -1,0 +1,73 @@
+{% extends "base_patient.html" %}
+{% load halcyon_tags %}
+{% block title %}My appointments — Halcyon{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <h1 class="h2 mb-0">My appointments</h1>
+  <a href="/doctors/" class="btn btn-hc-primary">+ Book an appointment</a>
+</div>
+
+<div class="hc-card">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <div class="btn-group btn-group-sm">
+      <a href="/appointments/?tab=all" class="btn {% if tab == 'all' %}btn-hc-primary{% else %}btn-hc-outline{% endif %}">All ({{ total_count }})</a>
+      <a href="/appointments/?tab=upcoming" class="btn {% if tab == 'upcoming' %}btn-hc-primary{% else %}btn-hc-outline{% endif %}">Upcoming</a>
+      <a href="/appointments/?tab=completed" class="btn {% if tab == 'completed' %}btn-hc-primary{% else %}btn-hc-outline{% endif %}">Completed</a>
+      <a href="/appointments/?tab=cancelled" class="btn {% if tab == 'cancelled' %}btn-hc-primary{% else %}btn-hc-outline{% endif %}">Cancelled</a>
+    </div>
+    <form method="get" class="d-flex gap-2">
+      <input type="hidden" name="tab" value="{{ tab }}">
+      <input name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Search doctor or reference">
+      <button class="btn btn-hc-outline btn-sm">Search</button>
+    </form>
+  </div>
+
+  <table class="table align-middle hc-responsive-table mb-0">
+    <thead><tr><th>Reference</th><th>When</th><th>Doctor</th><th>Status</th><th>Payment</th><th></th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td class="hc-tabular fw-semibold">{{ r.appointment.reference }}</td>
+        <td class="hc-tabular small">{{ r.appointment.slot.date|date:"D d M" }}<br>{{ r.appointment.slot.start_time|time:"H:i" }}</td>
+        <td><strong>{{ r.appointment.doctor.full_name }}</strong><div class="small text-muted">{{ r.appointment.doctor.department.name }}</div></td>
+        <td>{% status_badge r.appointment.status %}</td>
+        <td class="small hc-tabular">{% if r.payment %}{{ r.payment.amount|money_inr }} ({{ r.payment.get_status_display }}){% else %}—{% endif %}</td>
+        <td class="text-end">
+          <a href="/book/confirmed/{{ r.appointment.reference }}/" class="btn btn-hc-outline btn-sm">View slip</a>
+          {% if r.can_cancel %}
+            <button type="button" class="btn btn-hc-danger btn-sm" data-bs-toggle="modal" data-bs-target="#cancelModal{{ r.appointment.id }}">Cancel</button>
+            <div class="modal fade text-start" id="cancelModal{{ r.appointment.id }}" tabindex="-1">
+              <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                  <form method="post" action="/appointments/{{ r.appointment.reference }}/cancel/">
+                    {% csrf_token %}
+                    <div class="modal-header"><h5 class="modal-title">Cancel this appointment?</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                    <div class="modal-body">
+                      <p class="mb-2"><strong>{{ r.appointment.doctor.full_name }}</strong> — {{ r.appointment.slot.date|date:"D d M" }}, {{ r.appointment.slot.start_time|time:"H:i" }}</p>
+                      <div class="mb-3"><label class="form-label small">Reason (optional)</label><input name="reason" class="form-control" placeholder="Something has come up"></div>
+                      {% if r.refund_amount %}
+                        <div class="hc-note hc-note-success mb-2">{{ r.refund_amount|money_inr }} will be refunded within 3 to 5 working days. The slot is released for other patients.</div>
+                      {% else %}
+                        <div class="hc-note mb-2">The slot will be released for other patients.</div>
+                      {% endif %}
+                    </div>
+                    <div class="modal-footer">
+                      <button type="button" class="btn btn-hc-outline" data-bs-dismiss="modal">Keep appointment</button>
+                      <button type="submit" class="btn btn-hc-danger">Cancel appointment</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+          {% elif r.appointment.status == 'Confirmed' %}
+            <span class="small text-muted d-block mt-1">Within 2h: call {{ clinic.phone }}</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="text-center text-muted py-4">No appointments found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

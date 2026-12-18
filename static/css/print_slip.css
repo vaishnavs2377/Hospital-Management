@@ -1,0 +1,13 @@
+@media print {
+  header, nav, .hc-bottom-bar, .no-print, .btn {
+    display: none !important;
+  }
+  body {
+    background: #FFFFFF !important;
+  }
+  .hc-slip-card {
+    border: 1px solid #D3DDDC !important;
+    box-shadow: none !important;
+    max-width: 100% !important;
+  }
+}
