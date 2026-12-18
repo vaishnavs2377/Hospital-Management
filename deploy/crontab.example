@@ -1,0 +1,8 @@
+# Release expired 5-minute payment holds every minute
+* * * * * /srv/halcyon/.venv/bin/python /srv/halcyon/manage.py release_holds >> /var/log/halcyon_holds.log 2>&1
+
+# Generate rolling 30-day slots daily at 06:00 IST
+0 6 * * * /srv/halcyon/.venv/bin/python /srv/halcyon/manage.py generate_slots >> /var/log/halcyon_slots.log 2>&1
+
+# Optional next-day appointment email reminders at 18:00 IST
+0 18 * * * /srv/halcyon/.venv/bin/python /srv/halcyon/manage.py send_reminders >> /var/log/halcyon_reminders.log 2>&1

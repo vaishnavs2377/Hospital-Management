@@ -1,0 +1,13 @@
+[Unit]
+Description=Halcyon Gunicorn Daemon
+After=network.target
+
+[Service]
+User=halcyon
+Group=www-data
+WorkingDirectory=/srv/halcyon
+EnvironmentFile=/srv/halcyon/.env
+ExecStart=/srv/halcyon/.venv/bin/gunicorn --workers 3 --bind unix:/run/halcyon.sock config.wsgi:application
+
+[Install]
+WantedBy=multi-user.target
