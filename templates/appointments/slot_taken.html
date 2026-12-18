@@ -1,0 +1,20 @@
+{% extends "base_patient.html" %}
+{% block title %}This time was just taken — Halcyon{% endblock %}
+{% block content %}
+<div class="row justify-content-center py-4">
+  <div class="col-md-6">
+    <div class="hc-card p-4 text-center">
+      <h1 class="h3 mb-2">{{ slot.start_time|time:"H:i" }} was just taken</h1>
+      <p class="text-muted mb-4">Another patient confirmed this time a moment ago. Nothing was charged. These times with {{ slot.doctor.full_name }} are still open:</p>
+      <div class="d-flex flex-wrap justify-content-center gap-2 mb-4">
+        {% for s in open_slots %}
+          <a href="/book/details/?slot_id={{ s.id }}" class="hc-slot-btn is-open text-decoration-none">{{ s.start_time|time:"H:i" }}</a>
+        {% empty %}
+          <span class="text-muted small">No more open slots on this date.</span>
+        {% endfor %}
+      </div>
+      <a href="/doctors/{{ slot.doctor.slug }}/" class="btn btn-hc-primary">Choose another time</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

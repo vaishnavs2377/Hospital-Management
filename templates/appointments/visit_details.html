@@ -1,0 +1,70 @@
+{% extends "base_patient.html" %}
+{% load halcyon_tags %}
+{% block title %}Visit details — Halcyon{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="hc-card p-4">
+      <h1 class="h2 mb-1">Tell us about the visit</h1>
+      <p class="text-muted small mb-4">This goes to the doctor so they can prepare. It is not a medical record.</p>
+
+      {% if overlap_error %}
+        <div class="alert alert-danger">{{ overlap_error }}</div>
+      {% else %}
+        <div class="hc-note hc-note-success mb-4">No clash found. You have no other appointment on {{ slot.date|date:"d F" }}, and none with {{ slot.doctor.full_name }} that day.</div>
+      {% endif %}
+
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="slot_id" value="{{ slot.id }}">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Patient</label>
+          <input class="form-control" value="{{ patient.full_name }} ({{ patient.mobile }})" readonly>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Visit type</label>
+          {{ form.visit_type }}
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold" for="{{ form.reason.id_for_label }}">Reason for visit</label>
+          {{ form.reason }}
+          <div class="form-text">Keep it brief (max 300 characters). Do not include test results.</div>
+          {% if form.reason.errors %}<div class="text-danger small">{{ form.reason.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Mobile for this booking</label>
+            {{ form.contact_mobile }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Email for the slip</label>
+            {{ form.contact_email }}
+          </div>
+        </div>
+        <div class="form-check mb-4">
+          {{ form.acknowledge_policy }}
+          <label class="form-check-label small" for="{{ form.acknowledge_policy.id_for_label }}">{{ form.acknowledge_policy.label }}</label>
+          {% if form.acknowledge_policy.errors %}<div class="text-danger small">{{ form.acknowledge_policy.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+          <a href="/doctors/{{ slot.doctor.slug }}/" class="btn btn-hc-outline">Back to times</a>
+          <div class="d-flex gap-2">
+            <button type="submit" name="payment_choice" value="desk" class="btn btn-hc-outline" {% if overlap_error %}disabled{% endif %}>Pay at hospital ({{ slot.doctor.consultation_fee|money_inr }})</button>
+            <button type="submit" name="payment_choice" value="online" class="btn btn-hc-primary" {% if overlap_error %}disabled{% endif %}>Continue to payment</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="hc-card">
+      <h2 class="h5 mb-3">Your appointment</h2>
+      <div class="fw-semibold">{{ slot.doctor.full_name }}</div>
+      <div class="small text-muted mb-3">{{ slot.doctor.department.name }}</div>
+      <div class="small mb-1 hc-tabular">{{ slot.date|date:"l d F Y" }}</div>
+      <div class="small mb-1 hc-tabular">{{ slot.start_time|time:"H:i" }}, {{ slot.doctor.slot_minutes }} minutes</div>
+      <div class="small text-muted">{{ slot.doctor.room }}</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
