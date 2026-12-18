@@ -101,7 +101,7 @@ class Command(BaseCommand):
                 "mobile": "+91 98450 12345",
                 "date_of_birth": date(1994, 3, 12),
                 "gender": "Female",
-                "address": "14, Lakeview Road, Bengaluru",
+                "address": "14, Stadium Bypass Road, Palakkad",
             },
         )
         if created:
@@ -116,7 +116,7 @@ class Command(BaseCommand):
                 "email": "kavya.nair@example.com",
                 "date_of_birth": date(1994, 3, 12),
                 "gender": "Female",
-                "address": "14, Lakeview Road, Bengaluru",
+                "address": "14, Stadium Bypass Road, Palakkad",
                 "walk_in": False,
                 "emergency_contact_name": "Ramesh Nair",
                 "emergency_contact_phone": "+91 98450 54321",

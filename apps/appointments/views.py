@@ -164,7 +164,7 @@ class AppointmentCalendarView(PatientRequiredMixin, View):
             f"DTSTART;TZID=Asia/Kolkata:{start_dt:%Y%m%dT%H%M%S}\r\n"
             f"DTEND;TZID=Asia/Kolkata:{end_dt:%Y%m%dT%H%M%S}\r\n"
             f"SUMMARY:Appointment with {appt.doctor.full_name} ({appt.reference})\r\n"
-            f"LOCATION:{appt.doctor.room}, Halcyon Clinic, Bengaluru\r\n"
+            f"LOCATION:{appt.doctor.room}, Halcyon Clinic, Palakkad\r\n"
             "END:VEVENT\r\n"
             "END:VCALENDAR\r\n"
         )

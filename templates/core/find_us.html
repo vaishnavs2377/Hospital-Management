@@ -32,12 +32,14 @@
 {% block extra_js %}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-  const map = L.map("halcyon-map").setView([12.9716, 77.5946], 15);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    attribution: "&copy; OpenStreetMap contributors"
+  const map = L.map("halcyon-map").setView([10.7867, 76.6548], 15);
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+    subdomains: "abcd",
+    maxZoom: 19,
+    attribution: "&copy; OpenStreetMap contributors &copy; CARTO"
   }).addTo(map);
-  L.marker([12.9716, 77.5946]).addTo(map).bindPopup("<b>Halcyon Clinic</b><br>14 Lakeview Road, Bengaluru").openPopup();
-  L.marker([12.9740, 77.5920]).addTo(map).bindPopup("Cedar Avenue Metro (6 min walk)");
-  L.marker([12.9712, 77.5960]).addTo(map).bindPopup("Visitor Parking (60 spaces)");
+  L.marker([10.7867, 76.6548]).addTo(map).bindPopup("<b>Halcyon Clinic</b><br>14 Stadium Bypass Road, Palakkad").openPopup();
+  L.marker([10.7745, 76.6510]).addTo(map).bindPopup("Palakkad Town Railway Station");
+  L.marker([10.7860, 76.6562]).addTo(map).bindPopup("Visitor Parking (60 spaces)");
 </script>
 {% endblock %}

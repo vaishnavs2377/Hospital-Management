@@ -9,8 +9,8 @@ def halcyon_context(request):
         "today_ist": timezone.localdate(),
         "clinic": {
             "name": "Halcyon Clinic",
-            "address": "14 Lakeview Road, near Cedar Avenue Metro, Bengaluru 560001",
-            "phone": "080 4123 4567",
+            "address": "14 Stadium Bypass Road, near Robinson Road, Palakkad 678001",
+            "phone": "0491 254 4567",
             "hours": "Mon–Fri 8:00 to 18:00, Sat 9:00 to 13:00",
         },
     }
