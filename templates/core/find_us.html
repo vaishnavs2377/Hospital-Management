@@ -1,5 +1,5 @@
 {% extends base_template %}
-{% block title %}Find us — Halcyon Clinic{% endblock %}
+{% block title %}Find us — Halcyon Clinic, Palakkad{% endblock %}
 {% block extra_css %}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 {% endblock %}
@@ -15,11 +15,11 @@
       <div class="d-flex justify-content-between small py-1"><span>Sunday</span><span>Closed</span></div>
     </div>
     <div class="hc-card">
-      <h2 class="h6 mb-2">Inside the building</h2>
-      <div class="small py-1 border-bottom d-flex justify-content-between"><span>G: Reception &amp; billing</span><span class="text-muted">Block A</span></div>
-      <div class="small py-1 border-bottom d-flex justify-content-between"><span>1: Paediatrics, Dermatology</span><span class="text-muted">Block B</span></div>
-      <div class="small py-1 border-bottom d-flex justify-content-between"><span>2: Cardiology, General medicine</span><span class="text-muted">Block B</span></div>
-      <div class="small py-1 d-flex justify-content-between"><span>3: ENT, Orthopaedics</span><span class="text-muted">Block B</span></div>
+      <h2 class="h6 mb-2">Clinic Wings</h2>
+      <div class="small py-1 border-bottom d-flex justify-content-between"><span>Ground: Reception &amp; Billing</span><span class="text-muted">Main Lobby</span></div>
+      <div class="small py-1 border-bottom d-flex justify-content-between"><span>First Floor: Paediatrics, Dermatology</span><span class="text-muted">East Wing</span></div>
+      <div class="small py-1 border-bottom d-flex justify-content-between"><span>Second Floor: Cardiology, General Medicine</span><span class="text-muted">Main Wing</span></div>
+      <div class="small py-1 d-flex justify-content-between"><span>Third Floor: ENT, Orthopaedics</span><span class="text-muted">West Wing</span></div>
     </div>
   </div>
   <div class="col-lg-8">
@@ -32,13 +32,13 @@
 {% block extra_js %}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-  const map = L.map("halcyon-map").setView([10.7867, 76.6548], 15);
+  const map = L.map("halcyon-map").setView([10.7750, 76.6510], 15);
   L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
     maxZoom: 19,
     attribution: "Tiles &copy; Esri"
   }).addTo(map);
-  L.marker([10.7867, 76.6548]).addTo(map).bindPopup("<b>Halcyon Clinic</b><br>14 Stadium Bypass Road, Palakkad").openPopup();
-  L.marker([10.7745, 76.6510]).addTo(map).bindPopup("Palakkad Town Railway Station");
-  L.marker([10.7860, 76.6562]).addTo(map).bindPopup("Visitor Parking (60 spaces)");
+  L.marker([10.7750, 76.6510]).addTo(map).bindPopup("<b>Halcyon Clinic</b><br>Stadium Bypass Road, Palayapettai, Palakkad").openPopup();
+  L.marker([10.7740, 76.6532]).addTo(map).bindPopup("Indira Gandhi Municipal Stadium, Palakkad");
+  L.marker([10.7708, 76.6514]).addTo(map).bindPopup("Palakkad Town Railway Station");
 </script>
 {% endblock %}

@@ -9,7 +9,7 @@ def halcyon_context(request):
         "today_ist": timezone.localdate(),
         "clinic": {
             "name": "Halcyon Clinic",
-            "address": "14 Stadium Bypass Road, near Robinson Road, Palakkad 678001",
+            "address": "Stadium Bypass Road, near Indira Gandhi Municipal Stadium, Palayapettai, Palakkad 678001",
             "phone": "0491 254 4567",
             "hours": "Mon–Fri 8:00 to 18:00, Sat 9:00 to 13:00",
         },
