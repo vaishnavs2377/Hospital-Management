@@ -32,7 +32,7 @@
           <div class="small mb-3">{{ next_appt.doctor.room }} &bull; <strong class="hc-tabular">{{ next_appt.reference }}</strong></div>
           <div class="d-flex flex-wrap gap-2">
             <a href="/book/confirmed/{{ next_appt.reference }}/" class="btn btn-hc-primary btn-sm">View slip</a>
-            <a href="/find-us/" class="btn btn-hc-outline btn-sm">Get directions</a>
+            <a href="https://www.google.com/maps/dir/?api=1&destination=10.7750,76.6510" target="_blank" rel="noopener" class="btn btn-hc-outline btn-sm">Get directions</a>
             {% if not next_can_cancel %}
               <span class="small text-muted align-self-center">Within 2h: call reception to cancel</span>
             {% endif %}

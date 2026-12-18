@@ -8,6 +8,21 @@
   <div class="col-lg-4">
     <h1 class="h2 mb-2">Find us</h1>
     <p class="text-muted">{{ clinic.address }}</p>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      <a href="https://www.google.com/maps/dir/?api=1&destination=10.7750,76.6510" target="_blank" rel="noopener" class="btn btn-hc-primary btn-sm">Open Google Maps directions</a>
+      <button type="button" id="hc-use-my-location" class="btn btn-hc-outline btn-sm">Route from my location</button>
+    </div>
+    <div id="hc-route-info" class="hc-note hc-note-success mb-3 d-none"></div>
+
+    <div class="hc-card mb-3">
+      <h2 class="h6 mb-2">Route from Palakkad landmarks</h2>
+      <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-hc-outline btn-sm" data-origin="10.8024,76.6426" data-label="Palakkad Junction (Olavakkode)">Palakkad Junction</button>
+        <button type="button" class="btn btn-hc-outline btn-sm" data-origin="10.7708,76.6514" data-label="Palakkad Town Station">Town Station</button>
+        <button type="button" class="btn btn-hc-outline btn-sm" data-origin="10.7768,76.6549" data-label="KSRTC Bus Stand Palakkad">KSRTC Stand</button>
+      </div>
+    </div>
+
     <div class="hc-card mb-3">
       <h2 class="h6 mb-2">Hours</h2>
       <div class="d-flex justify-content-between small py-1 border-bottom"><span>Monday to Friday</span><span class="hc-tabular">8:00 to 18:00</span></div>
@@ -24,7 +39,7 @@
   </div>
   <div class="col-lg-8">
     <div class="hc-card p-2">
-      <div id="halcyon-map" style="height: 430px; border-radius: 8px;"></div>
+      <div id="halcyon-map" style="height: 460px; border-radius: 8px;"></div>
     </div>
   </div>
 </div>
@@ -32,13 +47,62 @@
 {% block extra_js %}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-  const map = L.map("halcyon-map").setView([10.7750, 76.6510], 15);
+  const CLINIC_LAT = 10.7750;
+  const CLINIC_LNG = 76.6510;
+  const map = L.map("halcyon-map").setView([CLINIC_LAT, CLINIC_LNG], 15);
   L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
     maxZoom: 19,
     attribution: "Tiles &copy; Esri"
   }).addTo(map);
-  L.marker([10.7750, 76.6510]).addTo(map).bindPopup("<b>Halcyon Clinic</b><br>Stadium Bypass Road, Palayapettai, Palakkad").openPopup();
+  L.marker([CLINIC_LAT, CLINIC_LNG]).addTo(map).bindPopup("<b>Halcyon Clinic</b><br>Stadium Bypass Road, Palayapettai, Palakkad").openPopup();
   L.marker([10.7740, 76.6532]).addTo(map).bindPopup("Indira Gandhi Municipal Stadium, Palakkad");
   L.marker([10.7708, 76.6514]).addTo(map).bindPopup("Palakkad Town Railway Station");
+
+  let routeLayer = null;
+  let originMarker = null;
+  const routeInfo = document.getElementById("hc-route-info");
+
+  async function drawRoute(lat, lng, label) {
+    if (originMarker) map.removeLayer(originMarker);
+    originMarker = L.marker([lat, lng]).addTo(map).bindPopup(label).openPopup();
+    try {
+      const url = `https://router.project-osrm.org/route/v1/driving/${lng},${lat};${CLINIC_LNG},${CLINIC_LAT}?overview=full&geometries=geojson`;
+      const resp = await fetch(url);
+      const data = await resp.json();
+      if (data.routes && data.routes.length) {
+        const route = data.routes[0];
+        if (routeLayer) map.removeLayer(routeLayer);
+        routeLayer = L.geoJSON(route.geometry, { style: { color: "#0E4A4A", weight: 5 } }).addTo(map);
+        map.fitBounds(routeLayer.getBounds(), { padding: [30, 30] });
+        const km = (route.distance / 1000).toFixed(1);
+        const mins = Math.max(1, Math.round(route.duration / 60));
+        routeInfo.textContent = `Route from ${label}: ${km} km (${mins} min by road).`;
+        routeInfo.classList.remove("d-none");
+      }
+    } catch (e) {
+      routeInfo.textContent = `Origin set to ${label}. Use Open Google Maps directions for turn-by-turn navigation.`;
+      routeInfo.classList.remove("d-none");
+    }
+  }
+
+  document.querySelectorAll("[data-origin]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const [lat, lng] = btn.dataset.origin.split(",").map(Number);
+      drawRoute(lat, lng, btn.dataset.label);
+    });
+  });
+
+  const geoBtn = document.getElementById("hc-use-my-location");
+  if (geoBtn && navigator.geolocation) {
+    geoBtn.addEventListener("click", () => {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => drawRoute(pos.coords.latitude, pos.coords.longitude, "Your location"),
+        () => {
+          routeInfo.textContent = "Could not access GPS. Choose a Palakkad landmark below or open Google Maps.";
+          routeInfo.classList.remove("d-none");
+        }
+      );
+    });
+  }
 </script>
 {% endblock %}
