@@ -1,0 +1,64 @@
+{% extends "base_staff.html" %}
+{% block title %}Dashboard — Halcyon Admin{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h2 mb-0">Good morning, {{ request.user.full_name }}</h1>
+    <p class="text-muted small mb-0">{{ today|date:"l d F Y" }}</p>
+  </div>
+  <a href="/admin/book/" class="btn btn-hc-primary">+ New booking</a>
+</div>
+
+<div class="hc-card mb-4">
+  <div class="row text-center g-3">
+    <div class="col-6 col-md"><div class="hc-serif h2 mb-0">{{ today_total }}</div><small class="text-muted">Today's appointments</small></div>
+    <div class="col-6 col-md"><div class="hc-serif h2 mb-0" style="color:var(--hc-confirmed-fg);">{{ today_confirmed }}</div><small class="text-muted">Confirmed</small></div>
+    <div class="col-6 col-md"><div class="hc-serif h2 mb-0" style="color:var(--hc-completed-fg);">{{ today_completed }}</div><small class="text-muted">Completed</small></div>
+    <div class="col-6 col-md"><div class="hc-serif h2 mb-0" style="color:var(--hc-cancelled-fg);">{{ today_cancelled }}</div><small class="text-muted">Cancelled</small></div>
+    <div class="col-6 col-md"><div class="hc-serif h2 mb-0" style="color:var(--hc-noshow-fg);">{{ today_noshow }}</div><small class="text-muted">No-show</small></div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="hc-card h-100">
+      <h2 class="h5 mb-3">Appointments per day (Last 14 days)</h2>
+      <div class="d-flex align-items-end justify-content-between gap-1" style="height: 150px;">
+        {% for d in daily_series %}
+          <div class="d-flex flex-column align-items-center flex-grow-1">
+            <div style="width: 100%; max-width: 16px; height: {{ d.height }}px; background: var(--hc-cypress); border-radius: 4px;" title="{{ d.date }}: {{ d.count }}"></div>
+            <small class="text-muted mt-1" style="font-size:11px;">{{ d.label }}</small>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="hc-card h-100">
+      <h2 class="h5 mb-3">Today by doctor</h2>
+      {% for row in today_by_doctor %}
+        <div class="d-flex justify-content-between align-items-center py-2 border-bottom small">
+          <strong>{{ row.doctor.full_name }}</strong>
+          <span class="hc-tabular text-muted">{{ row.booked }} of {{ row.total }} booked</span>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="hc-card h-100">
+      <h2 class="h5 mb-3">Needs attention ({{ alerts|length }})</h2>
+      {% for a in alerts %}
+        <div class="hc-note hc-note-warning mb-2">
+          <div class="fw-semibold">{{ a.title }}</div>
+          <div class="small text-muted mb-2">{{ a.detail }}</div>
+          <a href="{{ a.cta_url }}" class="btn btn-hc-outline btn-sm">{{ a.cta_label }}</a>
+        </div>
+      {% empty %}
+        <p class="small text-muted mb-0">Everything looks clear.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base_staff.html" %}
+{% block title %}Reports — Halcyon Admin{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h2 mb-0">Reports</h1>
+    <p class="text-muted small mb-0">{{ date_from }} to {{ date_to }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <button type="button" onclick="window.print()" class="btn btn-hc-outline btn-sm">Print view</button>
+    <a href="?from={{ date_from|date:'Y-m-d' }}&to={{ date_to|date:'Y-m-d' }}&doctor={{ selected_doc }}&department={{ selected_dept }}&export=csv" class="btn btn-hc-primary btn-sm">Export CSV</a>
+  </div>
+</div>
+
+<form method="get" class="hc-card mb-4 row g-2 align-items-end">
+  <div class="col-sm-3"><label class="form-label small">From</label><input type="date" name="from" value="{{ date_from|date:'Y-m-d' }}" class="form-control form-control-sm"></div>
+  <div class="col-sm-3"><label class="form-label small">To</label><input type="date" name="to" value="{{ date_to|date:'Y-m-d' }}" class="form-control form-control-sm"></div>
+  <div class="col-sm-2">
+    <label class="form-label small">Doctor</label>
+    <select name="doctor" class="form-select form-select-sm"><option value="">All</option>{% for d in doctors %}<option value="{{ d.id }}" {% if selected_doc == d.id|stringformat:"s" %}selected{% endif %}>{{ d.full_name }}</option>{% endfor %}</select>
+  </div>
+  <div class="col-sm-2">
+    <label class="form-label small">Department</label>
+    <select name="department" class="form-select form-select-sm"><option value="">All</option>{% for dept in departments %}<option value="{{ dept.id }}" {% if selected_dept == dept.id|stringformat:"s" %}selected{% endif %}>{{ dept.name }}</option>{% endfor %}</select>
+  </div>
+  <div class="col-sm-2"><button class="btn btn-hc-outline btn-sm w-100">Apply</button></div>
+</form>
+
+<div class="hc-card mb-4">
+  <div class="row text-center g-3">
+    <div class="col-6 col-md"><div class="hc-serif h2 mb-0">{{ report.total }}</div><small class="text-muted">Total appointments</small></div>
+    <div class="col-6 col-md"><div class="hc-serif h2 mb-0" style="color:var(--hc-completed-fg);">{{ report.completed }}</div><small class="text-muted">Completed</small></div>
+    <div class="col-6 col-md"><div class="hc-serif h2 mb-0" style="color:var(--hc-cancelled-fg);">{{ report.cancellation_rate }}%</div><small class="text-muted">Cancellation rate ({{ report.cancelled }} of {{ report.total }})</small></div>
+    <div class="col-6 col-md"><div class="hc-serif h2 mb-0" style="color:var(--hc-noshow-fg);">{{ report.no_show_rate }}%</div><small class="text-muted">No-show rate</small></div>
+    <div class="col-6 col-md"><div class="hc-serif h2 mb-0">{{ report.slot_use }}%</div><small class="text-muted">Slot use ({{ report.booked_slots }} of {{ report.bookable_slots }})</small></div>
+  </div>
+</div>
+
+<div class="hc-card">
+  <h2 class="h5 mb-3">Doctor workload</h2>
+  <table class="table align-middle hc-responsive-table mb-0">
+    <thead><tr><th>Doctor</th><th>Booked</th><th>Completed</th><th>Cancelled</th><th>No-show</th><th>Coming up</th><th>Slot use</th></tr></thead>
+    <tbody>
+      {% for row in report.workload %}
+      <tr>
+        <td><strong>{{ row.doctor.full_name }}</strong></td>
+        <td class="hc-tabular">{{ row.booked }}</td>
+        <td class="hc-tabular">{{ row.completed }}</td>
+        <td class="hc-tabular">{{ row.cancelled }}</td>
+        <td class="hc-tabular">{{ row.no_show }}</td>
+        <td class="hc-tabular">{{ row.coming_up }}</td>
+        <td class="hc-tabular">{{ row.slot_use }}%</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

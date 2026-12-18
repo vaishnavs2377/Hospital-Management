@@ -1,0 +1,41 @@
+{% extends "base_staff.html" %}
+{% block title %}Audit trail — Halcyon Admin{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <h1 class="h2 mb-0">Audit trail</h1>
+  <p class="text-muted small mb-0">Every status change with who made it and when. History is append-only; nothing here can be edited or removed.</p>
+</div>
+
+<div class="hc-card">
+  <form method="get" class="row g-2 mb-3">
+    <div class="col-sm-3">
+      <select name="role" class="form-select form-select-sm">
+        <option value="">Anyone</option>
+        <option value="patient" {% if role_f == 'patient' %}selected{% endif %}>Patient</option>
+        <option value="doctor" {% if role_f == 'doctor' %}selected{% endif %}>Doctor</option>
+        <option value="admin" {% if role_f == 'admin' %}selected{% endif %}>Admin</option>
+        <option value="system" {% if role_f == 'system' %}selected{% endif %}>System</option>
+      </select>
+    </div>
+    <div class="col-sm-7"><input name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Reference, actor, or remarks"></div>
+    <div class="col-sm-2"><button class="btn btn-hc-outline btn-sm w-100">Filter</button></div>
+  </form>
+
+  <table class="table align-middle hc-responsive-table mb-0">
+    <thead><tr><th>Time</th><th>Entity</th><th>Action / Transition</th><th>Changed by</th><th>Remarks</th></tr></thead>
+    <tbody>
+      {% for log in logs %}
+      <tr>
+        <td class="hc-tabular small">{{ log.timestamp|date:"d M, H:i" }}</td>
+        <td class="hc-tabular fw-semibold">{{ log.entity_type }} {{ log.entity_id }}</td>
+        <td class="small">{{ log.action }} ({{ log.from_state|default:"New" }} &rarr; {{ log.to_state }})</td>
+        <td class="small"><strong>{{ log.actor_name }}</strong> ({{ log.actor_role }})</td>
+        <td class="small text-muted">{{ log.remarks }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="text-center text-muted py-4">No audit entries yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
