@@ -1,0 +1,94 @@
+{% extends "base_public.html" %}
+{% load static %}
+{% block title %}Create account — Halcyon{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-10">
+    <div class="hc-card p-0 overflow-hidden">
+      <div class="row g-0">
+        <div class="col-md-4 p-4 p-lg-5 text-white" style="background-color: var(--hc-deep-cypress);">
+          <div class="hc-serif fs-4 mb-4">Halcyon</div>
+          <h1 class="hc-serif text-white h2 mb-3">Create your patient account</h1>
+          <p class="small text-white-50">It takes a minute. We only ask for what booking needs. No medical records are kept here.</p>
+        </div>
+        <div class="col-md-8 p-4 p-lg-5 bg-white">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h3 mb-0">Your details</h2>
+            <a href="/sign-in/" class="small text-decoration-none" style="color:var(--hc-cypress);">Already registered? Sign in</a>
+          </div>
+          <form method="post" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+              <div class="alert alert-danger py-2 small">{{ form.non_field_errors }}</div>
+            {% endif %}
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label" for="{{ form.full_name.id_for_label }}">Full name</label>
+                {{ form.full_name }}
+                {% if form.full_name.errors %}<div class="text-danger small mt-1">{{ form.full_name.errors.0 }}</div>{% endif %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="{{ form.date_of_birth.id_for_label }}">Date of birth</label>
+                {{ form.date_of_birth }}
+                {% if form.date_of_birth.errors %}<div class="text-danger small mt-1">{{ form.date_of_birth.errors.0 }}</div>{% endif %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label d-block">Gender</label>
+                <div class="d-flex gap-3 pt-1">
+                  {% for choice in form.gender %}
+                    <label class="form-check-label">{{ choice.tag }} {{ choice.choice_label }}</label>
+                  {% endfor %}
+                </div>
+                {% if form.gender.errors %}<div class="text-danger small mt-1">{{ form.gender.errors.0 }}</div>{% endif %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="{{ form.mobile.id_for_label }}">Mobile number</label>
+                {{ form.mobile }}
+                <div id="mobile-live-feedback"></div>
+                {% if form.mobile.errors %}<div class="text-danger small mt-1">{{ form.mobile.errors.0 }}</div>{% endif %}
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="{{ form.email.id_for_label }}">Email</label>
+                {{ form.email }}
+                <div id="email-live-feedback"></div>
+                {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>{% endif %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="{{ form.password.id_for_label }}">Password</label>
+                {{ form.password }}
+                {% if form.password.errors %}<div class="text-danger small mt-1">{{ form.password.errors.0 }}</div>{% endif %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="{{ form.confirm_password.id_for_label }}">Confirm password</label>
+                {{ form.confirm_password }}
+                {% if form.confirm_password.errors %}<div class="text-danger small mt-1">{{ form.confirm_password.errors.0 }}</div>{% endif %}
+              </div>
+              <div class="col-12 pt-2"><h3 class="h6 mb-0 text-muted">Emergency contact (optional)</h3></div>
+              <div class="col-md-6">
+                <label class="form-label" for="{{ form.emergency_contact_name.id_for_label }}">Contact name</label>
+                {{ form.emergency_contact_name }}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="{{ form.emergency_contact_phone.id_for_label }}">Contact phone</label>
+                {{ form.emergency_contact_phone }}
+              </div>
+              <div class="col-12">
+                <div class="form-check">
+                  {{ form.terms_accepted }}
+                  <label class="form-check-label small" for="{{ form.terms_accepted.id_for_label }}">I agree to the terms and the privacy notice</label>
+                </div>
+                {% if form.terms_accepted.errors %}<div class="text-danger small mt-1">{{ form.terms_accepted.errors.0 }}</div>{% endif %}
+              </div>
+              <div class="col-12 d-flex gap-2 pt-2">
+                <button type="submit" class="btn btn-hc-primary px-4">Create account</button>
+                <a href="/" class="btn btn-hc-outline">Cancel</a>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/form_validation.js' %}"></script>{% endblock %}

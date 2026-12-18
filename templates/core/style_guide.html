@@ -1,0 +1,50 @@
+{% extends "base_public.html" %}
+{% load halcyon_tags %}
+{% block title %}Halcyon Design System — Style Guide{% endblock %}
+{% block content %}
+<h1 class="mb-1">Halcyon Design System</h1>
+<p class="text-muted mb-4">Colours, typography, status badges, slot states, form controls, and the 15-minute time ruler.</p>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="hc-card h-100">
+      <h2 class="h4 mb-3">Buttons & Statuses</h2>
+      <div class="d-flex flex-wrap gap-2 mb-4">
+        <button class="btn btn-hc-primary">Book appointment</button>
+        <button class="btn btn-hc-outline">View slip</button>
+        <button class="btn btn-hc-danger">Cancel booking</button>
+        <button class="btn btn-hc-outline" disabled>Mark completed</button>
+      </div>
+      <div class="d-flex flex-wrap gap-2 mb-4">
+        {% status_badge "Confirmed" %}
+        {% status_badge "Completed" %}
+        {% status_badge "Cancelled" %}
+        {% status_badge "No-show" %}
+        {% status_badge "Pending" %}
+        {% status_badge "Blocked" %}
+      </div>
+      <h3 class="h5 mb-2">15-Minute Time Ruler</h3>
+      {% time_ruler sample_bars %}
+      <p class="small text-muted mt-2 mb-0">Taller bars mark the hour. Cypress is open, grey is booked, Brass is your pick.</p>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="hc-card h-100">
+      <h2 class="h4 mb-3">Slots & Form Fields</h2>
+      <div class="d-flex flex-wrap gap-2 mb-4">
+        <button type="button" class="hc-slot-btn is-open">10:00</button>
+        <button type="button" class="hc-slot-btn is-selected">10:30</button>
+        <button type="button" class="hc-slot-btn is-booked" disabled>11:00</button>
+        <button type="button" class="hc-slot-btn is-leave" disabled>11:30</button>
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-sm-6"><label class="form-label small">Default</label><input class="form-control" value="Kavya Nair"></div>
+        <div class="col-sm-6"><label class="form-label small">Locked</label><input class="form-control" value="12 Mar 1994" readonly></div>
+        <div class="col-sm-6"><label class="form-label small">Error</label><input class="form-control is-invalid" value="98450 1234"><div class="invalid-feedback d-block">Enter a 10-digit mobile number</div></div>
+        <div class="col-sm-6"><label class="form-label small">Money filter</label><div class="form-control hc-tabular" readonly>{{ 930|money_inr }}</div></div>
+      </div>
+      <div class="hc-note">Notes are tinted, never boxed in alarm colours unless something needs fixing.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

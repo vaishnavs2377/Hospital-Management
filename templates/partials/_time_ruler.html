@@ -1,0 +1,5 @@
+<div class="hc-ruler" role="img" aria-label="15-minute appointment availability ruler">
+  {% for bar in bars %}
+    <span class="hc-ruler-bar {% if bar.hour %}is-hour{% endif %} is-{{ bar.state }}"></span>
+  {% endfor %}
+</div>

@@ -1,0 +1,43 @@
+{% extends base_template %}
+{% block title %}Find us — Halcyon Clinic{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <h1 class="h2 mb-2">Find us</h1>
+    <p class="text-muted">{{ clinic.address }}</p>
+    <div class="hc-card mb-3">
+      <h2 class="h6 mb-2">Hours</h2>
+      <div class="d-flex justify-content-between small py-1 border-bottom"><span>Monday to Friday</span><span class="hc-tabular">8:00 to 18:00</span></div>
+      <div class="d-flex justify-content-between small py-1 border-bottom"><span>Saturday</span><span class="hc-tabular">9:00 to 13:00</span></div>
+      <div class="d-flex justify-content-between small py-1"><span>Sunday</span><span>Closed</span></div>
+    </div>
+    <div class="hc-card">
+      <h2 class="h6 mb-2">Inside the building</h2>
+      <div class="small py-1 border-bottom d-flex justify-content-between"><span>G: Reception &amp; billing</span><span class="text-muted">Block A</span></div>
+      <div class="small py-1 border-bottom d-flex justify-content-between"><span>1: Paediatrics, Dermatology</span><span class="text-muted">Block B</span></div>
+      <div class="small py-1 border-bottom d-flex justify-content-between"><span>2: Cardiology, General medicine</span><span class="text-muted">Block B</span></div>
+      <div class="small py-1 d-flex justify-content-between"><span>3: ENT, Orthopaedics</span><span class="text-muted">Block B</span></div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="hc-card p-2">
+      <div id="halcyon-map" style="height: 430px; border-radius: 8px;"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  const map = L.map("halcyon-map").setView([12.9716, 77.5946], 15);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "&copy; OpenStreetMap contributors"
+  }).addTo(map);
+  L.marker([12.9716, 77.5946]).addTo(map).bindPopup("<b>Halcyon Clinic</b><br>14 Lakeview Road, Bengaluru").openPopup();
+  L.marker([12.9740, 77.5920]).addTo(map).bindPopup("Cedar Avenue Metro (6 min walk)");
+  L.marker([12.9712, 77.5960]).addTo(map).bindPopup("Visitor Parking (60 spaces)");
+</script>
+{% endblock %}

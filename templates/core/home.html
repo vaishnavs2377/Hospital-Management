@@ -1,0 +1,87 @@
+{% extends "base_public.html" %}
+{% load halcyon_tags %}
+{% block title %}Halcyon Clinic — Book a doctor{% endblock %}
+{% block content %}
+<div class="row g-4 align-items-center mb-4">
+  <div class="col-lg-7">
+    <h1 class="display-5 mb-2">Book a doctor for the hour that suits you.</h1>
+    <p class="text-muted mb-4">See who is free, choose a time and confirm in about two minutes. Our front desk books walk-in and phone patients into the same schedule, so what you see is what is open.</p>
+
+    <form action="/doctors/" method="get" class="hc-card p-3 mb-3">
+      <div class="row g-2">
+        <div class="col-md-4">
+          <label class="form-label small text-muted mb-1">Department</label>
+          <select name="department" class="form-select">
+            <option value="">Any department</option>
+            {% for d in departments %}
+              <option value="{{ d.id }}">{{ d.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-5">
+          <label class="form-label small text-muted mb-1">Doctor or speciality</label>
+          <input name="q" class="form-control" placeholder="Name or speciality">
+        </div>
+        <div class="col-md-3 d-flex align-items-end">
+          <button type="submit" class="btn btn-hc-primary w-100">Show open times</button>
+        </div>
+      </div>
+    </form>
+    <div class="d-flex flex-wrap gap-3 small text-muted">
+      <span>Free to cancel up to 2 hours before</span>
+      <span>Printable slip with a reference</span>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="hc-card text-white p-4" style="background-color: var(--hc-deep-cypress); border-color: var(--hc-deep-cypress);">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h2 class="h4 text-white mb-0">Open today</h2>
+          <small class="text-white-50">{{ today|date:"l d F" }}</small>
+        </div>
+        <span class="hc-badge hc-status-confirmed">Live</span>
+      </div>
+      <div class="d-flex flex-column gap-2">
+        {% for item in open_today %}
+        <a href="/doctors/{{ item.doctor.slug }}/" class="text-decoration-none p-2 rounded d-flex justify-content-between align-items-center" style="background: rgba(255,255,255,0.08); color: #fff;">
+          <div>
+            <div class="fw-semibold">{{ item.doctor.full_name }}</div>
+            <small class="text-white-50">{{ item.doctor.department.name }}</small>
+          </div>
+          <div class="text-end small hc-tabular">
+            {% if item.next_slot %}
+              Next {{ item.next_slot.start_time|time:"H:i" }}
+            {% else %}
+              <span class="text-white-50">Full today</span>
+            {% endif %}
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+      <div class="small text-white-50 mt-3">Each bar is 15 minutes. Taller bars mark the hour.</div>
+    </div>
+  </div>
+</div>
+
+<div class="hc-card mb-4">
+  <div class="row g-3">
+    {% for d in departments %}
+    <div class="col-6 col-md-4 col-lg-2">
+      <a href="/doctors/?department={{ d.id }}" class="text-decoration-none text-dark d-block p-2 rounded border h-100">
+        <div class="fw-semibold small">{{ d.name }}</div>
+        <div class="text-muted" style="font-size:12px;">{{ d.active_docs }} doctor{{ d.active_docs|pluralize }}</div>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<h2 class="h4 mb-3">How booking works</h2>
+<div class="row g-3">
+  <div class="col-md-3"><div class="hc-card h-100"><div class="hc-serif fs-3">1</div><strong>Choose</strong><p class="small text-muted mb-0">Pick a department or search a doctor by name.</p></div></div>
+  <div class="col-md-3"><div class="hc-card h-100"><div class="hc-serif fs-3">2</div><strong>Pick a time</strong><p class="small text-muted mb-0">Open slots for the next 30 days, updated live.</p></div></div>
+  <div class="col-md-3"><div class="hc-card h-100"><div class="hc-serif fs-3">3</div><strong>Pay or reserve</strong><p class="small text-muted mb-0">Pay online, or choose to pay at the hospital.</p></div></div>
+  <div class="col-md-3"><div class="hc-card h-100"><div class="hc-serif fs-3">4</div><strong>Take your slip</strong><p class="small text-muted mb-0">A reference number and a printable slip.</p></div></div>
+</div>
+{% endblock %}

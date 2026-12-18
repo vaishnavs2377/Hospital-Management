@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block layout %}
+<div class="hc-staff-shell">
+  <aside class="hc-sidebar" aria-label="Staff navigation">
+    <div class="d-flex align-items-center gap-2 px-2 mb-4">
+      <span class="rounded-circle d-inline-flex align-items-center justify-content-center" style="width:32px;height:32px;background:rgba(255,255,255,0.14);">
+        <i data-lucide="activity" style="width:18px;height:18px;"></i>
+      </span>
+      <div class="hc-brand-text">
+        <div class="hc-serif fs-5 text-white lh-1">Halcyon</div>
+        <small class="text-white-50" style="font-size:11.5px;">{% if current_role == 'doctor' %}Doctor workspace{% else %}Administrator workspace{% endif %}</small>
+      </div>
+    </div>
+
+    <nav class="d-flex flex-column gap-1 flex-grow-1">
+      {% if current_role == 'doctor' %}
+        <a href="/doctor/today/" class="hc-nav-link {% if '/doctor/today' in request.path %}active{% endif %}"><i data-lucide="home" style="width:17px;height:17px;"></i><span class="hc-nav-label">Today</span></a>
+        <a href="/doctor/appointments/" class="hc-nav-link {% if '/doctor/appointments' in request.path %}active{% endif %}"><i data-lucide="calendar-days" style="width:17px;height:17px;"></i><span class="hc-nav-label">All appointments</span></a>
+        <a href="/doctor/schedule/" class="hc-nav-link {% if '/doctor/schedule' in request.path %}active{% endif %}"><i data-lucide="clock" style="width:17px;height:17px;"></i><span class="hc-nav-label">My schedule</span></a>
+        <a href="/doctor/profile/" class="hc-nav-link {% if '/doctor/profile' in request.path %}active{% endif %}"><i data-lucide="user" style="width:17px;height:17px;"></i><span class="hc-nav-label">Profile</span></a>
+      {% else %}
+        <a href="/admin/" class="hc-nav-link {% if request.path == '/admin/' %}active{% endif %}"><i data-lucide="home" style="width:17px;height:17px;"></i><span class="hc-nav-label">Dashboard</span></a>
+        <a href="/admin/appointments/" class="hc-nav-link {% if '/admin/appointments' in request.path %}active{% endif %}"><i data-lucide="calendar" style="width:17px;height:17px;"></i><span class="hc-nav-label">Appointments</span></a>
+        <a href="/admin/book/" class="hc-nav-link {% if '/admin/book' in request.path %}active{% endif %}"><i data-lucide="plus-circle" style="width:17px;height:17px;"></i><span class="hc-nav-label">New booking</span></a>
+        <a href="/admin/patients/" class="hc-nav-link {% if '/admin/patients' in request.path %}active{% endif %}"><i data-lucide="users" style="width:17px;height:17px;"></i><span class="hc-nav-label">Patients</span></a>
+        <a href="/admin/doctors/" class="hc-nav-link {% if '/admin/doctors' in request.path %}active{% endif %}"><i data-lucide="stethoscope" style="width:17px;height:17px;"></i><span class="hc-nav-label">Doctors</span></a>
+        <a href="/admin/departments/" class="hc-nav-link {% if '/admin/departments' in request.path %}active{% endif %}"><i data-lucide="building-2" style="width:17px;height:17px;"></i><span class="hc-nav-label">Departments</span></a>
+        <a href="/admin/schedule/" class="hc-nav-link {% if '/admin/schedule' in request.path %}active{% endif %}"><i data-lucide="calendar-clock" style="width:17px;height:17px;"></i><span class="hc-nav-label">Hours, leave, holidays</span></a>
+        <a href="/admin/payments/" class="hc-nav-link {% if '/admin/payments' in request.path %}active{% endif %}"><i data-lucide="credit-card" style="width:17px;height:17px;"></i><span class="hc-nav-label">Payments</span></a>
+        <a href="/admin/reports/" class="hc-nav-link {% if '/admin/reports' in request.path %}active{% endif %}"><i data-lucide="bar-chart-2" style="width:17px;height:17px;"></i><span class="hc-nav-label">Reports</span></a>
+        <a href="/admin/audit/" class="hc-nav-link {% if '/admin/audit' in request.path %}active{% endif %}"><i data-lucide="list-checks" style="width:17px;height:17px;"></i><span class="hc-nav-label">Audit trail</span></a>
+      {% endif %}
+    </nav>
+
+    <div class="pt-3 border-top border-white border-opacity-10 d-flex align-items-center justify-content-between gap-2 px-1">
+      <div class="hc-user-meta text-truncate">
+        <div class="small fw-semibold text-white text-truncate">{{ request.user.full_name }}</div>
+        <div class="text-white-50" style="font-size:11.5px;">{{ request.user.get_role_display }}</div>
+      </div>
+      <form method="post" action="/sign-out/">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm text-white-50 p-1" title="Sign out"><i data-lucide="log-out" style="width:16px;height:16px;"></i></button>
+      </form>
+    </div>
+  </aside>
+
+  <main class="hc-staff-main">
+    <div class="d-md-none d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
+      <button class="btn btn-hc-outline btn-sm" type="button" data-bs-toggle="offcanvas" data-bs-target="#staffDrawer">
+        <i data-lucide="menu" style="width:16px;height:16px;"></i> Menu
+      </button>
+      <span class="hc-serif fs-5">Halcyon</span>
+      <form method="post" action="/sign-out/">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-hc-outline btn-sm">Sign out</button>
+      </form>
+    </div>
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+<!-- Mobile Offcanvas Drawer -->
+<div class="offcanvas offcanvas-start text-white" tabindex="-1" id="staffDrawer" style="background-color: var(--hc-deep-cypress); max-width: 270px;">
+  <div class="offcanvas-header">
+    <h5 class="offcanvas-title hc-serif text-white">Halcyon</h5>
+    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column gap-2">
+    {% if current_role == 'doctor' %}
+      <a href="/doctor/today/" class="text-white text-decoration-none py-1">Today</a>
+      <a href="/doctor/appointments/" class="text-white text-decoration-none py-1">All appointments</a>
+      <a href="/doctor/schedule/" class="text-white text-decoration-none py-1">My schedule</a>
+      <a href="/doctor/profile/" class="text-white text-decoration-none py-1">Profile</a>
+    {% else %}
+      <a href="/admin/" class="text-white text-decoration-none py-1">Dashboard</a>
+      <a href="/admin/appointments/" class="text-white text-decoration-none py-1">Appointments</a>
+      <a href="/admin/book/" class="text-white text-decoration-none py-1">New booking</a>
+      <a href="/admin/patients/" class="text-white text-decoration-none py-1">Patients</a>
+      <a href="/admin/doctors/" class="text-white text-decoration-none py-1">Doctors</a>
+      <a href="/admin/departments/" class="text-white text-decoration-none py-1">Departments</a>
+      <a href="/admin/schedule/" class="text-white text-decoration-none py-1">Hours, leave, holidays</a>
+      <a href="/admin/payments/" class="text-white text-decoration-none py-1">Payments</a>
+      <a href="/admin/reports/" class="text-white text-decoration-none py-1">Reports</a>
+      <a href="/admin/audit/" class="text-white text-decoration-none py-1">Audit trail</a>
+    {% endif %}
+  </div>
+</div>
+
+<nav class="hc-bottom-bar" aria-label="Staff mobile bar">
+  {% if current_role == 'doctor' %}
+    <a href="/doctor/today/"><i data-lucide="home" style="width:18px;height:18px;"></i><span>Today</span></a>
+    <a href="/doctor/appointments/"><i data-lucide="calendar-days" style="width:18px;height:18px;"></i><span>Visits</span></a>
+    <a href="/doctor/schedule/"><i data-lucide="clock" style="width:18px;height:18px;"></i><span>Schedule</span></a>
+    <a href="/doctor/profile/"><i data-lucide="user" style="width:18px;height:18px;"></i><span>Profile</span></a>
+  {% else %}
+    <a href="/admin/"><i data-lucide="home" style="width:18px;height:18px;"></i><span>Home</span></a>
+    <a href="/admin/appointments/"><i data-lucide="calendar" style="width:18px;height:18px;"></i><span>Bookings</span></a>
+    <a href="/admin/patients/"><i data-lucide="users" style="width:18px;height:18px;"></i><span>Patients</span></a>
+    <button type="button" data-bs-toggle="offcanvas" data-bs-target="#staffDrawer"><i data-lucide="menu" style="width:18px;height:18px;"></i><span>More</span></button>
+  {% endif %}
+</nav>
+{% endblock %}
