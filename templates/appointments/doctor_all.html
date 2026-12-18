@@ -1,0 +1,31 @@
+{% extends "base_staff.html" %}
+{% load halcyon_tags %}
+{% block title %}All appointments — Halcyon Doctor{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <h1 class="h2 mb-0">All appointments</h1>
+  <form method="get" class="d-flex gap-2">
+    <input type="date" name="date" value="{{ date_filter }}" class="form-control form-control-sm">
+    <button class="btn btn-hc-outline btn-sm">Filter</button>
+    {% if date_filter %}<a href="/doctor/appointments/" class="btn btn-hc-outline btn-sm">Clear</a>{% endif %}
+  </form>
+</div>
+<div class="hc-card">
+  <table class="table align-middle hc-responsive-table mb-0">
+    <thead><tr><th>Reference</th><th>Date &amp; Time</th><th>Patient</th><th>Mobile</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for a in appointments %}
+      <tr>
+        <td class="hc-tabular fw-semibold">{{ a.reference }}</td>
+        <td class="hc-tabular small">{{ a.slot.date|date:"D d M Y" }}, {{ a.slot.start_time|time:"H:i" }}</td>
+        <td>{{ a.patient.full_name }}</td>
+        <td class="hc-tabular small">{{ a.contact_mobile|mask_mobile }}</td>
+        <td>{% status_badge a.status %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="text-center text-muted py-4">No appointments found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

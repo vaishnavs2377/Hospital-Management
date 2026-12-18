@@ -1,0 +1,33 @@
+{% extends "base_staff.html" %}
+{% block title %}Reschedule {{ appointment.reference }} — Halcyon Admin{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="hc-card p-4">
+      <h1 class="h3 mb-1">Reschedule appointment</h1>
+      <p class="text-muted small mb-3">{{ appointment.reference }} — {{ appointment.patient.full_name }} with {{ appointment.doctor.full_name }} (currently {{ appointment.slot.date|date:"D d M" }} {{ appointment.slot.start_time|time:"H:i" }}).</p>
+      <form method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Pick a new open slot (same doctor)</label>
+          <select name="new_slot_id" class="form-select" required>
+            {% for s in open_slots %}
+              <option value="{{ s.id }}">{{ s.date|date:"D d M Y" }} — {{ s.start_time|time:"H:i" }}</option>
+            {% empty %}
+              <option value="">No open slots available</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-4">
+          <label class="form-label small fw-semibold">Reason for the change (Required)</label>
+          <input name="reason" class="form-control" required placeholder="e.g. Doctor requested an earlier slot">
+        </div>
+        <div class="d-flex gap-2">
+          <a href="/admin/appointments/" class="btn btn-hc-outline">Keep as it is</a>
+          <button type="submit" class="btn btn-hc-primary">Move appointment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

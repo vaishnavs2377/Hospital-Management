@@ -1,0 +1,106 @@
+{% extends "base_staff.html" %}
+{% load halcyon_tags %}
+{% block title %}Appointments — Halcyon Admin{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h2 mb-0">Appointments</h1>
+    <p class="text-muted small mb-0">All bookings across doctors</p>
+  </div>
+  <a href="/admin/book/" class="btn btn-hc-primary">+ New booking</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="hc-card">
+      <form method="get" class="row g-2 mb-3">
+        <div class="col-sm-4">
+          <select name="doctor" class="form-select form-select-sm">
+            <option value="">All doctors</option>
+            {% for d in doctors %}<option value="{{ d.id }}" {% if doc_f == d.id|stringformat:"s" %}selected{% endif %}>{{ d.full_name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-sm-3">
+          <select name="status" class="form-select form-select-sm">
+            <option value="">Any status</option>
+            <option value="Confirmed" {% if status_f == 'Confirmed' %}selected{% endif %}>Confirmed</option>
+            <option value="Completed" {% if status_f == 'Completed' %}selected{% endif %}>Completed</option>
+            <option value="Cancelled" {% if status_f == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+            <option value="No-show" {% if status_f == 'No-show' %}selected{% endif %}>No-show</option>
+          </select>
+        </div>
+        <div class="col-sm-3"><input name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Search"></div>
+        <div class="col-sm-2"><button class="btn btn-hc-outline btn-sm w-100">Filter</button></div>
+      </form>
+      <table class="table align-middle hc-responsive-table mb-0">
+        <thead><tr><th>Reference</th><th>Patient</th><th>Doctor</th><th>When</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for a in appointments %}
+          <tr class="{% if selected and selected.id == a.id %}table-light{% endif %}">
+            <td class="hc-tabular fw-semibold"><a href="?selected={{ a.reference }}" class="text-decoration-none text-dark">{{ a.reference }}</a></td>
+            <td>{{ a.patient.full_name }}</td>
+            <td class="small">{{ a.doctor.full_name }}</td>
+            <td class="hc-tabular small">{{ a.slot.date|date:"d M" }} {{ a.slot.start_time|time:"H:i" }}</td>
+            <td>{% status_badge a.status %}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="text-center text-muted py-4">No appointments found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="hc-card">
+      {% if selected %}
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="small text-muted">Appointment</span>
+          {% status_badge selected.status %}
+        </div>
+        <h2 class="h4 hc-tabular mb-3">{{ selected.reference }}</h2>
+        <div class="small py-1 border-bottom d-flex justify-content-between"><span>Patient</span><strong>{{ selected.patient.full_name }}</strong></div>
+        <div class="small py-1 border-bottom d-flex justify-content-between"><span>Doctor</span><strong>{{ selected.doctor.full_name }}</strong></div>
+        <div class="small py-1 border-bottom d-flex justify-content-between"><span>When</span><strong class="hc-tabular">{{ selected.slot.date|date:"D d M" }}, {{ selected.slot.start_time|time:"H:i" }}</strong></div>
+        <div class="small py-1 border-bottom d-flex justify-content-between mb-3"><span>Booked via</span><strong>{{ selected.get_booked_via_display }}</strong></div>
+
+        {% if selected.status == 'Confirmed' %}
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            <a href="/admin/appointments/{{ selected.reference }}/reschedule/" class="btn btn-hc-outline btn-sm">Reschedule</a>
+            <form method="post" action="/admin/appointments/{{ selected.reference }}/cancel/" class="d-inline">
+              {% csrf_token %}
+              <input type="hidden" name="reason" value="Cancelled by reception">
+              <button type="submit" class="btn btn-hc-danger btn-sm">Cancel</button>
+            </form>
+            {% if selected_can_mark %}
+              <form method="post" action="/admin/appointments/{{ selected.reference }}/outcome/" class="d-inline">
+                {% csrf_token %}
+                <input type="hidden" name="outcome" value="Completed">
+                <button type="submit" class="btn btn-hc-primary btn-sm">Mark completed</button>
+              </form>
+              <form method="post" action="/admin/appointments/{{ selected.reference }}/outcome/" class="d-inline">
+                {% csrf_token %}
+                <input type="hidden" name="outcome" value="No-show">
+                <button type="submit" class="btn btn-hc-outline btn-sm">No-show</button>
+              </form>
+            {% endif %}
+          </div>
+        {% endif %}
+
+        <h3 class="h6 mt-3">Status history</h3>
+        <ul class="list-unstyled small mb-0">
+          {% for h in selected.history.all %}
+            <li class="py-2 border-bottom">
+              <strong>{{ h.to_status }}</strong>
+              <div class="text-muted">{{ h.timestamp|date:"d M, H:i" }} by {{ h.changed_by.full_name|default:"System" }} ({{ h.actor_role }})</div>
+              {% if h.remark %}<div>{{ h.remark }}</div>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="text-muted small mb-0">Select an appointment to inspect history.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

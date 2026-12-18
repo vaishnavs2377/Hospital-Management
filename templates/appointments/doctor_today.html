@@ -1,0 +1,96 @@
+{% extends "base_staff.html" %}
+{% load halcyon_tags %}
+{% block title %}Today — {{ doctor.full_name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h2 mb-0">Today</h1>
+    <p class="text-muted small mb-0">{{ today|date:"l d F Y" }}, {{ doctor.department.name }}, {{ doctor.room }}</p>
+  </div>
+  <a href="/doctor/appointments/" class="btn btn-hc-outline btn-sm">All appointments</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="hc-card"><div class="hc-serif h2 mb-0">{{ completed_count }}</div><small class="text-muted">Completed</small></div></div>
+  <div class="col-6 col-md-3"><div class="hc-card"><div class="hc-serif h2 mb-0">{{ waiting_count }}</div><small class="text-muted">Waiting for outcome</small></div></div>
+  <div class="col-6 col-md-3"><div class="hc-card"><div class="hc-serif h2 mb-0">{{ coming_count }}</div><small class="text-muted">Coming up</small></div></div>
+  <div class="col-6 col-md-3"><div class="hc-card"><div class="hc-serif h2 mb-0">{{ open_count }}</div><small class="text-muted">Open slots</small></div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="hc-card">
+      <h2 class="h5 mb-3">Today's schedule</h2>
+      {% for item in timeline %}
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 border-bottom">
+        <div class="d-flex align-items-center gap-3">
+          <span class="hc-tabular fw-semibold small" style="width:48px;">{{ item.slot.start_time|time:"H:i" }}</span>
+          {% if item.appointment %}
+            <a href="?selected={{ item.appointment.reference }}" class="text-decoration-none text-dark">
+              <strong>{{ item.appointment.patient.full_name }}</strong>
+              <div class="small text-muted">{{ item.appointment.visit_type }} &bull; {{ item.appointment.reason|truncatechars:60 }}</div>
+            </a>
+          {% else %}
+            <span class="text-muted small">{{ item.slot.get_status_display }} slot</span>
+          {% endif %}
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          {% if item.appointment %}
+            {% status_badge item.appointment.status %}
+            {% if item.appointment.status == 'Confirmed' %}
+              {% if item.can_mark %}
+                <form method="post" action="/doctor/appointments/{{ item.appointment.reference }}/outcome/" class="d-inline">
+                  {% csrf_token %}
+                  <input type="hidden" name="outcome" value="Completed">
+                  <button type="submit" class="btn btn-hc-primary btn-sm">Mark completed</button>
+                </form>
+                <form method="post" action="/doctor/appointments/{{ item.appointment.reference }}/outcome/" class="d-inline">
+                  {% csrf_token %}
+                  <input type="hidden" name="outcome" value="No-show">
+                  <button type="submit" class="btn btn-hc-outline btn-sm">No-show</button>
+                </form>
+              {% else %}
+                <span class="small text-muted">Opens at {{ item.slot.start_time|time:"H:i" }}</span>
+              {% endif %}
+            {% endif %}
+          {% endif %}
+        </div>
+      </div>
+      {% empty %}
+      <p class="text-muted small mb-0">No slots scheduled for today.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="hc-card">
+      <h2 class="h5 mb-3">Selected visit</h2>
+      {% if selected_appt %}
+        <div class="mb-2">{% status_badge selected_appt.status %}</div>
+        <div class="fw-semibold fs-5">{{ selected_appt.patient.full_name }}</div>
+        <div class="small text-muted mb-3">{{ selected_appt.visit_type }}</div>
+        <div class="small py-1 border-bottom d-flex justify-content-between"><span>Time</span><strong class="hc-tabular">{{ selected_appt.slot.start_time|time:"H:i" }}</strong></div>
+        <div class="small py-1 border-bottom d-flex justify-content-between"><span>Mobile</span><strong class="hc-tabular">{{ selected_appt.contact_mobile|mask_mobile }}</strong></div>
+        <div class="small py-1 border-bottom d-flex justify-content-between"><span>Reference</span><strong class="hc-tabular">{{ selected_appt.reference }}</strong></div>
+        <div class="mt-3">
+          <div class="small text-muted mb-1">Reason for visit</div>
+          <p class="small mb-3">{{ selected_appt.reason|default:"No reason provided" }}</p>
+        </div>
+        {% if selected_appt.status == 'Confirmed' %}
+          {% if selected_can_mark %}
+            <form method="post" action="/doctor/appointments/{{ selected_appt.reference }}/outcome/" class="d-grid gap-2">
+              {% csrf_token %}
+              <button type="submit" name="outcome" value="Completed" class="btn btn-hc-primary">Mark completed</button>
+              <button type="submit" name="outcome" value="No-show" class="btn btn-hc-outline">Mark no-show</button>
+            </form>
+          {% else %}
+            <div class="hc-note small text-muted">Outcome buttons unlock at {{ selected_appt.slot.start_time|time:"H:i" }}.</div>
+          {% endif %}
+        {% endif %}
+      {% else %}
+        <p class="text-muted small mb-0">Select an appointment to view details.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
