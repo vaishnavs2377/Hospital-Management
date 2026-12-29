@@ -60,7 +60,11 @@
               </div>
             </div>
           {% elif r.appointment.status == 'Confirmed' %}
-            <span class="small text-muted d-block mt-1">Within 2h: call {{ clinic.phone }}</span>
+            {% if r.slot_passed %}
+              <span class="small text-muted d-block mt-1">Slot passed (awaiting clinic update)</span>
+            {% else %}
+              <span class="small text-muted d-block mt-1">Within 2h: call {{ r.clinic_phone|default:clinic.phone }}</span>
+            {% endif %}
           {% endif %}
         </td>
       </tr>

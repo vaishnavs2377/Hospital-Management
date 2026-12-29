@@ -298,6 +298,49 @@ def mark_outcome(appointment, outcome, actor):
             return appt
 
 
+def mark_overdue_appointments_noshow(before_date=None):
+    """Auto-mark unactioned Confirmed appointments from past dates as No-show."""
+    cutoff_date = before_date or timezone.localdate()
+    overdue_ids = list(
+        Appointment.objects.filter(
+            status=Appointment.Status.CONFIRMED,
+            slot__date__lt=cutoff_date,
+        ).values_list("pk", flat=True)
+    )
+    updated = 0
+    for pk in overdue_ids:
+        with _booking_lock():
+            with transaction.atomic():
+                appt = Appointment.objects.select_for_update().select_related("slot").get(pk=pk)
+                if appt.status != Appointment.Status.CONFIRMED or appt.slot.date >= cutoff_date:
+                    continue
+                appt.status = Appointment.Status.NO_SHOW
+                appt.save(update_fields=["status"])
+                AppointmentHistory.objects.create(
+                    appointment=appt,
+                    from_status=Appointment.Status.CONFIRMED,
+                    to_status=Appointment.Status.NO_SHOW,
+                    from_slot=appt.slot,
+                    to_slot=appt.slot,
+                    changed_by=None,
+                    actor_role="system",
+                    remark="Auto-marked No-show after appointment date passed",
+                )
+                AuditLog.objects.create(
+                    entity_type="Appointment",
+                    entity_id=appt.reference,
+                    action="auto_noshow",
+                    from_state=Appointment.Status.CONFIRMED,
+                    to_state=Appointment.Status.NO_SHOW,
+                    actor_user=None,
+                    actor_name="System",
+                    actor_role="system",
+                    remarks=f"Slot {appt.slot.date} {appt.slot.start_time:%H:%M}",
+                )
+                updated += 1
+    return updated
+
+
 def reschedule_appointment(appointment, new_slot_id, actor, reason):
     from apps.notifications.services import send_reschedule_email
 

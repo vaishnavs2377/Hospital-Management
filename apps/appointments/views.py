@@ -179,11 +179,15 @@ class MyAppointmentsView(PatientRequiredMixin, View):
         tab = request.GET.get("tab", "all")
         q = (request.GET.get("q") or "").strip()
         qs = Appointment.objects.filter(patient=patient).select_related(
-            "doctor__user", "doctor__department", "slot"
+            "doctor__user", "doctor__department", "doctor__clinic", "slot"
         ).prefetch_related("payments")
 
+        now = timezone.localtime(timezone.now())
         if tab == "upcoming":
-            qs = qs.filter(status=Appointment.Status.CONFIRMED)
+            qs = qs.filter(status=Appointment.Status.CONFIRMED).filter(
+                Q(slot__date__gt=now.date())
+                | Q(slot__date=now.date(), slot__start_time__gte=now.time())
+            )
         elif tab == "completed":
             qs = qs.filter(status=Appointment.Status.COMPLETED)
         elif tab == "cancelled":
@@ -193,14 +197,17 @@ class MyAppointmentsView(PatientRequiredMixin, View):
             qs = qs.filter(Q(reference__icontains=q) | Q(doctor__user__full_name__icontains=q))
 
         rows = []
-        now = timezone.localtime(timezone.now())
+        tz = timezone.get_current_timezone()
         for a in qs:
             pay = a.payments.first()
+            slot_dt = timezone.make_aware(datetime.combine(a.slot.date, a.slot.start_time), tz)
             rows.append(
                 {
                     "appointment": a,
                     "payment": pay,
                     "can_cancel": can_patient_cancel(a, now=now),
+                    "slot_passed": slot_dt <= now,
+                    "clinic_phone": a.doctor.clinic.phone if a.doctor.clinic else "",
                     "refund_amount": pay.amount if (pay and pay.status == "paid") else 0,
                 }
             )
