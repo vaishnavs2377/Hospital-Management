@@ -1,0 +1,9 @@
+STEP 1 : RUN
+(Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned) ; (& "c:\Users\vaish\Hospital Management\.venv\Scripts\Activate.ps1")
+
+STEP 2 : RUN
+.venv\Scripts\python.exe manage.py runserver
+
+NOTE : If you ever want to re-run migrations or seed again
+.venv\Scripts\python.exe manage.py migrate
+.venv\Scripts\python.exe manage.py seed_demo
