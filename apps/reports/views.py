@@ -5,7 +5,7 @@ from django.shortcuts import render
 from django.utils import timezone
 from django.views import View
 
-from apps.accounts.mixins import AdminRequiredMixin
+from apps.accounts.mixins import AdminRequiredMixin, get_user_clinic
 from apps.appointments.models import Appointment
 from apps.directory.models import Department, DoctorProfile
 from apps.scheduling.models import Slot
@@ -15,19 +15,28 @@ from .services import build_report, get_needs_attention
 class AdminDashboardView(AdminRequiredMixin, View):
     def get(self, request):
         today = timezone.localdate()
+        clinic = get_user_clinic(request.user)
         today_appts = Appointment.objects.filter(slot__date=today)
+        doctors_qs = DoctorProfile.objects.filter(is_active=True).select_related("user")
+        if clinic:
+            today_appts = today_appts.filter(doctor__clinic=clinic)
+            doctors_qs = doctors_qs.filter(clinic=clinic)
+
         daily_series = []
         max_cnt = 1
         for off in range(13, -1, -1):
             d = today - timedelta(days=off)
-            cnt = Appointment.objects.filter(slot__date=d).exclude(status=Appointment.Status.CANCELLED).count()
+            cnt_qs = Appointment.objects.filter(slot__date=d).exclude(status=Appointment.Status.CANCELLED)
+            if clinic:
+                cnt_qs = cnt_qs.filter(doctor__clinic=clinic)
+            cnt = cnt_qs.count()
             max_cnt = max(max_cnt, cnt)
             daily_series.append({"date": d, "label": d.strftime("%a")[0], "count": cnt})
         for item in daily_series:
             item["height"] = max(8, int((item["count"] / max_cnt) * 100))
 
         today_by_doctor = []
-        for doc in DoctorProfile.objects.filter(is_active=True).select_related("user"):
+        for doc in doctors_qs:
             total_s = Slot.objects.filter(doctor=doc, date=today).exclude(status__in=[Slot.Status.BLOCKED, Slot.Status.LEAVE]).count()
             booked_s = Slot.objects.filter(doctor=doc, date=today, status=Slot.Status.BOOKED).count()
             today_by_doctor.append({"doctor": doc, "booked": booked_s, "total": total_s})

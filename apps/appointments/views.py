@@ -10,7 +10,7 @@ from django.utils import timezone
 from django.views import View
 
 from apps.accounts.forms import normalize_mobile
-from apps.accounts.mixins import AdminRequiredMixin, DoctorRequiredMixin, PatientRequiredMixin
+from apps.accounts.mixins import AdminRequiredMixin, DoctorRequiredMixin, PatientRequiredMixin, get_user_clinic
 from apps.directory.models import Department, DoctorProfile
 from apps.notifications.services import send_booking_confirmation
 from apps.patients.models import PatientProfile
@@ -315,9 +315,14 @@ class DoctorOutcomeView(DoctorRequiredMixin, View):
 
 class AdminAppointmentsView(AdminRequiredMixin, View):
     def get(self, request):
-        qs = Appointment.objects.select_related("patient", "doctor__user", "doctor__department", "slot").prefetch_related(
+        clinic = get_user_clinic(request.user)
+        qs = Appointment.objects.select_related("patient", "doctor__user", "doctor__department", "doctor__clinic", "slot").prefetch_related(
             "history"
         )
+        doctors_qs = DoctorProfile.objects.all()
+        if clinic:
+            qs = qs.filter(doctor__clinic=clinic)
+            doctors_qs = doctors_qs.filter(clinic=clinic)
         status_f = request.GET.get("status", "")
         doc_f = request.GET.get("doctor", "")
         q = (request.GET.get("q") or "").strip()
@@ -343,7 +348,7 @@ class AdminAppointmentsView(AdminRequiredMixin, View):
                 "appointments": appts,
                 "selected": selected,
                 "selected_can_mark": can_mark_outcome(selected, now=now) if selected else False,
-                "doctors": DoctorProfile.objects.all(),
+                "doctors": doctors_qs,
                 "status_f": status_f,
                 "doc_f": doc_f,
                 "q": q,
@@ -407,9 +412,12 @@ class AdminBookView(AdminRequiredMixin, View):
     template_name = "appointments/admin_book.html"
 
     def get(self, request):
+        clinic = get_user_clinic(request.user)
         doctors = DoctorProfile.objects.filter(is_active=True, department__is_active=True).select_related(
             "user", "department"
         )
+        if clinic:
+            doctors = doctors.filter(clinic=clinic)
         sel_doc_id = request.GET.get("doctor")
         sel_doc = doctors.filter(pk=sel_doc_id).first() if sel_doc_id else doctors.first()
         open_slots = (

@@ -24,18 +24,28 @@ def generate_slots(doctor=None, days=None):
     window = days if days is not None else getattr(settings, "BOOKING_WINDOW_DAYS", 30)
     today = timezone.localdate()
     end_date = today + timedelta(days=window)
-    holidays = set(Holiday.objects.filter(date__gte=today, date__lte=end_date).values_list("date", flat=True))
+    global_holidays = set(
+        Holiday.objects.filter(clinic__isnull=True, date__gte=today, date__lte=end_date).values_list("date", flat=True)
+    )
 
     doctors = (
         [doctor]
         if doctor is not None
-        else list(DoctorProfile.objects.filter(is_active=True).select_related("department"))
+        else list(DoctorProfile.objects.filter(is_active=True).select_related("department", "clinic"))
     )
 
     created_total = 0
     for doc in doctors:
         if not doc.is_active:
             continue
+        clinic_holidays = set()
+        if doc.clinic_id:
+            clinic_holidays = set(
+                Holiday.objects.filter(clinic_id=doc.clinic_id, date__gte=today, date__lte=end_date).values_list(
+                    "date", flat=True
+                )
+            )
+        holidays = global_holidays | clinic_holidays
         wh_map = {wh.weekday: wh for wh in WorkingHours.objects.filter(doctor=doc)}
         leaves = list(Leave.objects.filter(doctor=doc, to_date__gte=today, from_date__lte=end_date))
         to_create = []

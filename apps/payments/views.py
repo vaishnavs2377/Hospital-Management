@@ -14,7 +14,7 @@ from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
 
-from apps.accounts.mixins import AdminRequiredMixin, PatientRequiredMixin
+from apps.accounts.mixins import AdminRequiredMixin, PatientRequiredMixin, get_user_clinic
 from apps.appointments.models import Appointment
 from apps.appointments.services import OverlapError, SlotUnavailableError, confirm_booking
 from apps.scheduling.models import Slot
@@ -175,7 +175,10 @@ class ReceiptDownloadView(PatientRequiredMixin, View):
 class AdminPaymentsView(AdminRequiredMixin, View):
     def get(self, request):
         today = timezone.localdate()
+        clinic = get_user_clinic(request.user)
         qs = Payment.objects.select_related("appointment", "patient", "slot__doctor__user").all()
+        if clinic:
+            qs = qs.filter(slot__doctor__clinic=clinic)
         method_f = request.GET.get("method", "")
         status_f = request.GET.get("status", "")
         q = (request.GET.get("q") or "").strip()

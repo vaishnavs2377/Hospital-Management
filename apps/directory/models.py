@@ -1,7 +1,45 @@
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.utils import timezone
 from django.utils.text import slugify
+
+
+class Clinic(models.Model):
+    name = models.CharField(max_length=150)
+    slug = models.SlugField(max_length=160, unique=True)
+    city = models.CharField(max_length=80, default="Palakkad", db_index=True)
+    address = models.CharField(max_length=255)
+    phone = models.CharField(max_length=20, blank=True, default="")
+    latitude = models.FloatField(default=10.7750)
+    longitude = models.FloatField(default=76.6510)
+    hours_summary = models.CharField(max_length=120, default="Mon–Sat 9:00 to 18:00")
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="owned_clinics",
+    )
+    is_active = models.BooleanField(default=True, db_index=True)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["name"]
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base = slugify(self.name) or "clinic"
+            slug = base
+            idx = 1
+            while Clinic.objects.filter(slug=slug).exclude(pk=self.pk).exists():
+                idx += 1
+                slug = f"{base}-{idx}"
+            self.slug = slug
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.name} ({self.city})"
 
 
 class Department(models.Model):
@@ -36,6 +74,13 @@ class DoctorProfile(models.Model):
     department = models.ForeignKey(
         Department,
         on_delete=models.PROTECT,
+        related_name="doctors",
+    )
+    clinic = models.ForeignKey(
+        Clinic,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
         related_name="doctors",
     )
     slug = models.SlugField(max_length=120, unique=True)

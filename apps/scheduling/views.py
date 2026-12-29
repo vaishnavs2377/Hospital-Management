@@ -5,7 +5,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views import View
 
-from apps.accounts.mixins import AdminRequiredMixin, DoctorRequiredMixin
+from apps.accounts.mixins import AdminRequiredMixin, DoctorRequiredMixin, get_user_clinic
 from apps.directory.models import DoctorProfile
 from .forms import HolidayForm, LeaveForm, WorkingHoursForm
 from .models import Holiday, Leave, Slot, WorkingHours
@@ -15,12 +15,15 @@ from .services import add_leave, build_time_ruler_bars, generate_slots, get_open
 class AdminScheduleView(AdminRequiredMixin, View):
     template_name = "scheduling/admin_schedule.html"
 
-    def _context(self, selected_doctor=None, leave_form=None, clashes=None):
+    def _context(self, request, selected_doctor=None, leave_form=None, clashes=None):
+        clinic = get_user_clinic(request.user)
         doctors = DoctorProfile.objects.filter(is_active=True).select_related("user", "department")
+        if clinic:
+            doctors = doctors.filter(clinic=clinic)
         doc = selected_doctor or doctors.first()
         hours = WorkingHours.objects.filter(doctor=doc) if doc else []
-        leaves = Leave.objects.select_related("doctor__user").all()[:10]
-        holidays = Holiday.objects.all()
+        leaves = Leave.objects.filter(doctor__in=doctors).select_related("doctor__user").all()[:10]
+        holidays = Holiday.objects.filter(Q(clinic__isnull=True) | Q(clinic=clinic)) if clinic else Holiday.objects.all()
         return {
             "doctors": doctors,
             "selected_doctor": doc,
@@ -36,7 +39,7 @@ class AdminScheduleView(AdminRequiredMixin, View):
     def get(self, request):
         doc_id = request.GET.get("doctor")
         doc = get_object_or_404(DoctorProfile, pk=doc_id) if doc_id else None
-        return render(request, self.template_name, self._context(selected_doctor=doc))
+        return render(request, self.template_name, self._context(request, selected_doctor=doc))
 
     def post(self, request):
         action = request.POST.get("action")
@@ -77,14 +80,16 @@ class AdminScheduleView(AdminRequiredMixin, View):
                 return render(
                     request,
                     self.template_name,
-                    self._context(selected_doctor=d["doctor"], leave_form=form, clashes=clashes),
+                    self._context(request, selected_doctor=d["doctor"], leave_form=form, clashes=clashes),
                 )
-            return render(request, self.template_name, self._context(leave_form=form), status=400)
+            return render(request, self.template_name, self._context(request, leave_form=form), status=400)
 
         if action == "add_holiday":
             form = HolidayForm(request.POST)
             if form.is_valid():
-                h = form.save()
+                h = form.save(commit=False)
+                h.clinic = get_user_clinic(request.user)
+                h.save()
                 messages.success(request, f"Added holiday: {h.name} ({h.date}).")
             else:
                 messages.error(request, "Could not add holiday (date may already exist).")

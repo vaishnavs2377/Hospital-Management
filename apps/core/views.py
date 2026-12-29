@@ -41,18 +41,23 @@ class FindUsView(View):
     def get(self, request):
         base_template = "base_patient.html" if (request.user.is_authenticated and request.user.role == "patient") else "base_public.html"
         doc_slug = request.GET.get("doctor")
-        target_doctor = DoctorProfile.objects.filter(slug=doc_slug).select_related("user", "department").first() if doc_slug else None
+        target_doctor = DoctorProfile.objects.filter(slug=doc_slug).select_related("user", "department", "clinic").first() if doc_slug else None
         lat, lng = 10.7750, 76.6510
         pin_title = "Halcyon Clinic"
         pin_addr = "Stadium Bypass Road, Palayapettai, Palakkad"
         if target_doctor:
             pin_title = target_doctor.full_name
-            pin_addr = target_doctor.room
-            room_low = target_doctor.room.lower()
-            for key, coords in self.DOCTOR_COORDS.items():
-                if key in room_low:
-                    lat, lng = coords
-                    break
+            if target_doctor.clinic:
+                pin_title = f"{target_doctor.full_name} — {target_doctor.clinic.name}"
+                pin_addr = target_doctor.clinic.address
+                lat, lng = target_doctor.clinic.latitude, target_doctor.clinic.longitude
+            else:
+                pin_addr = target_doctor.room
+                room_low = target_doctor.room.lower()
+                for key, coords in self.DOCTOR_COORDS.items():
+                    if key in room_low:
+                        lat, lng = coords
+                        break
         return render(
             request,
             "core/find_us.html",

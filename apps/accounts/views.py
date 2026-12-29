@@ -1,3 +1,4 @@
+from datetime import time as dt_time
 import time
 from django.conf import settings
 from django.contrib import messages
@@ -14,8 +15,13 @@ from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django.views import View
 from django_ratelimit.decorators import ratelimit
 
+from apps.directory.models import Clinic, DoctorProfile
 from apps.patients.models import PatientProfile
+from apps.scheduling.models import WorkingHours
+from apps.scheduling.services import generate_slots
 from .forms import (
+    ClinicRegisterForm,
+    DoctorRegisterForm,
     PasswordResetRequestForm,
     PatientRegisterForm,
     SetNewPasswordForm,
@@ -230,3 +236,85 @@ class SessionExpiredView(View):
     def get(self, request):
         has_pending = bool(request.session.get("pending_booking"))
         return render(request, "accounts/session_expired.html", {"has_pending": has_pending})
+
+
+class ClinicRegisterView(View):
+    template_name = "accounts/register_clinic.html"
+
+    def get(self, request):
+        return render(request, self.template_name, {"form": ClinicRegisterForm()})
+
+    @transaction.atomic
+    def post(self, request):
+        form = ClinicRegisterForm(request.POST)
+        if not form.is_valid():
+            return render(request, self.template_name, {"form": form}, status=400)
+        d = form.cleaned_data
+        user = User.objects.create_user(
+            email=d["email"],
+            password=d["password"],
+            role=User.Role.ADMIN,
+            full_name=d["admin_name"],
+            mobile=d["mobile"],
+        )
+        clinic = Clinic.objects.create(
+            name=d["clinic_name"],
+            city=d["city"],
+            address=d["address"],
+            phone=d["clinic_phone"] or d["mobile"],
+            hours_summary=d["hours_summary"],
+            owner=user,
+        )
+        login(request, user)
+        request.session["last_activity_ts"] = time.time()
+        messages.success(request, f"{clinic.name} is registered. Add doctors and set schedules from your clinic workspace.")
+        return redirect("/admin/")
+
+
+class DoctorRegisterView(View):
+    template_name = "accounts/register_doctor.html"
+
+    def get(self, request):
+        return render(request, self.template_name, {"form": DoctorRegisterForm()})
+
+    @transaction.atomic
+    def post(self, request):
+        form = DoctorRegisterForm(request.POST)
+        if not form.is_valid():
+            return render(request, self.template_name, {"form": form}, status=400)
+        d = form.cleaned_data
+        user = User.objects.create_user(
+            email=d["email"],
+            password=d["password"],
+            role=User.Role.DOCTOR,
+            full_name=d["full_name"],
+            mobile=d["mobile"],
+        )
+        clinic = d.get("clinic")
+        if not clinic:
+            clinic = Clinic.objects.create(
+                name=d["new_clinic_name"].strip(),
+                city="Palakkad",
+                address=(d.get("new_clinic_address") or "Palakkad, Kerala").strip(),
+                phone=d["mobile"],
+                owner=user,
+            )
+        doc = DoctorProfile.objects.create(
+            user=user,
+            department=d["department"],
+            clinic=clinic,
+            speciality=d["speciality"],
+            qualification=d["qualification"],
+            experience_years=d["experience_years"],
+            consultation_fee=d["consultation_fee"],
+            room=f"{clinic.name}, {clinic.address}",
+            slot_minutes=int(d["slot_minutes"]),
+            is_active=True,
+        )
+        for wd in (0, 1, 2, 3, 4):
+            WorkingHours.objects.create(doctor=doc, weekday=wd, start=dt_time(9, 0), end=dt_time(13, 0))
+        generate_slots(doctor=doc)
+        login(request, user)
+        request.session["last_activity_ts"] = time.time()
+        messages.success(request, f"Welcome {doc.full_name}. Your 30-day schedule is live.")
+        return redirect("/doctor/today/")

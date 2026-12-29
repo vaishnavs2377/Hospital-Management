@@ -56,5 +56,12 @@ def role_required(*roles, label="authorized users"):
     return decorator
 
 
+def get_user_clinic(user):
+    """Return the Clinic owned by a clinic administrator, or None for platform superusers."""
+    if not user or not user.is_authenticated or user.is_superuser:
+        return None
+    return user.owned_clinics.first()
+
+
 def staff_only(view_func):
     return role_required("doctor", "admin", label="staff")(view_func)

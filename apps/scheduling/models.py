@@ -4,7 +4,7 @@ from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
 
-from apps.directory.models import DoctorProfile
+from apps.directory.models import Clinic, DoctorProfile
 
 
 class WorkingHours(models.Model):
@@ -58,11 +58,15 @@ class Leave(models.Model):
 
 
 class Holiday(models.Model):
-    date = models.DateField(unique=True)
+    clinic = models.ForeignKey(Clinic, on_delete=models.CASCADE, null=True, blank=True, related_name="holidays")
+    date = models.DateField()
     name = models.CharField(max_length=120)
 
     class Meta:
         ordering = ["date"]
+        constraints = [
+            models.UniqueConstraint(fields=["clinic", "date"], name="uniq_holiday_clinic_date"),
+        ]
 
     def __str__(self):
         return f"{self.date} — {self.name}"

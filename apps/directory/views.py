@@ -6,12 +6,12 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views import View
 
-from apps.accounts.mixins import AdminRequiredMixin, DoctorRequiredMixin
+from apps.accounts.mixins import AdminRequiredMixin, DoctorRequiredMixin, get_user_clinic
 from apps.accounts.models import User
 from apps.scheduling.models import Slot, WorkingHours
 from apps.scheduling.services import build_time_ruler_bars, get_open_slots
 from .forms import DepartmentForm, DoctorCreateForm
-from .models import Department, DoctorProfile
+from .models import Clinic, Department, DoctorProfile
 from .services import activate_doctor, deactivate_department, deactivate_doctor
 
 
@@ -19,7 +19,10 @@ class AdminDoctorsView(AdminRequiredMixin, View):
     template_name = "directory/admin_doctors.html"
 
     def get(self, request):
-        doctors = DoctorProfile.objects.select_related("user", "department").all()
+        clinic = get_user_clinic(request.user)
+        doctors = DoctorProfile.objects.select_related("user", "department", "clinic").all()
+        if clinic:
+            doctors = doctors.filter(clinic=clinic)
         q = (request.GET.get("q") or "").strip()
         dept_id = request.GET.get("department")
         status_filter = request.GET.get("status", "all")
@@ -50,7 +53,11 @@ class AdminDoctorsView(AdminRequiredMixin, View):
     def post(self, request):
         action = request.POST.get("action")
         if action == "toggle_active":
-            doc = get_object_or_404(DoctorProfile, pk=request.POST.get("doctor_id"))
+            clinic = get_user_clinic(request.user)
+            qs = DoctorProfile.objects.all()
+            if clinic:
+                qs = qs.filter(clinic=clinic)
+            doc = get_object_or_404(qs, pk=request.POST.get("doctor_id"))
             if doc.is_active:
                 deactivate_doctor(doc, request.user)
                 messages.info(request, f"{doc.full_name} deactivated. Past history remains intact.")
@@ -79,6 +86,7 @@ class AdminDoctorsView(AdminRequiredMixin, View):
         DoctorProfile.objects.create(
             user=user,
             department=d["department"],
+            clinic=get_user_clinic(request.user),
             speciality=d["speciality"],
             qualification=d["qualification"],
             experience_years=d["experience_years"],
@@ -138,10 +146,11 @@ class DoctorListView(View):
     def get(self, request):
         doctors_qs = DoctorProfile.objects.filter(
             is_active=True, department__is_active=True, department__show_for_booking=True
-        ).select_related("user", "department")
+        ).select_related("user", "department", "clinic")
 
         q = (request.GET.get("q") or "").strip()
         dept_id = request.GET.get("department")
+        clinic_id = request.GET.get("clinic")
         avail = request.GET.get("available", "any")
         pick_date = request.GET.get("date")
 
@@ -150,9 +159,13 @@ class DoctorListView(View):
                 Q(user__full_name__icontains=q)
                 | Q(speciality__icontains=q)
                 | Q(department__name__icontains=q)
+                | Q(clinic__name__icontains=q)
+                | Q(clinic__city__icontains=q)
             )
         if dept_id:
             doctors_qs = doctors_qs.filter(department_id=dept_id)
+        if clinic_id:
+            doctors_qs = doctors_qs.filter(clinic_id=clinic_id)
 
         today = timezone.localdate()
         cards = []
@@ -188,8 +201,10 @@ class DoctorListView(View):
             {
                 "doctor_cards": cards,
                 "departments": departments,
+                "clinics": Clinic.objects.filter(is_active=True),
                 "q": q,
                 "selected_dept": dept_id,
+                "selected_clinic": clinic_id,
                 "avail": avail,
                 "pick_date": pick_date or "",
             },
