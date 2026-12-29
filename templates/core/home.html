@@ -1,5 +1,5 @@
 {% extends "base_public.html" %}
-{% block title %}Halcyon Clinic — Palakkad{% endblock %}
+{% block title %}Halcyon — Clinics &amp; Doctors Marketplace{% endblock %}
 {% block content %}
 <div class="row justify-content-center py-3 py-lg-4">
   <div class="col-12">
@@ -43,21 +43,23 @@
         <div class="col-lg-5 p-4 p-lg-5 text-white d-flex flex-column justify-content-between" style="background-color: var(--hc-deep-cypress);">
           <div>
             <div class="d-flex justify-content-between align-items-center mb-4">
-              <span class="hc-serif fs-4 text-white">Clinic at a glance</span>
-              <span class="hc-badge hc-status-confirmed">Open</span>
+              <span class="hc-serif fs-4 text-white">Network at a glance</span>
+              <span class="hc-badge hc-status-confirmed">Live</span>
             </div>
             <div class="d-flex flex-column gap-3 small">
               <div class="pb-2 border-bottom border-white border-opacity-10">
-                <div class="text-white-50">Location</div>
-                <div class="fw-medium">{{ clinic.address }}</div>
+                <div class="text-white-50">Partner clinics</div>
+                <div class="fw-medium">{{ clinics_count }} verified clinics across Palakkad</div>
               </div>
               <div class="pb-2 border-bottom border-white border-opacity-10">
-                <div class="text-white-50">Consultation hours</div>
-                <div class="fw-medium hc-tabular">Mon–Fri 8:00 to 18:00 &bull; Sat 9:00 to 13:00</div>
+                <div class="text-white-50">Specialists &amp; departments</div>
+                <div class="fw-medium hc-tabular">{{ doctors_count }} doctors &bull; {{ departments_count }} departments</div>
               </div>
               <div>
-                <div class="text-white-50">Reception desk</div>
-                <div class="fw-medium hc-tabular">{{ clinic.phone }}</div>
+                <div class="text-white-50">Clinic locations</div>
+                <div class="fw-medium">
+                  {% for c in clinics|slice:":3" %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% empty %}Multiple clinics across Palakkad{% endfor %}{% if clinics_count > 3 %} &amp; more{% endif %}
+                </div>
               </div>
             </div>
           </div>
@@ -78,8 +80,8 @@
               <span class="hc-ruler-bar is-open"></span>
             </div>
             <div class="d-flex justify-content-between align-items-center">
-              <small class="text-white-50">15-minute live clinic schedule</small>
-              <a href="/find-us/" class="small text-white text-decoration-underline">View clinic map</a>
+              <small class="text-white-50">15-minute live clinic schedules</small>
+              <a href="/find-us/" class="small text-white text-decoration-underline">Explore clinic map</a>
             </div>
           </div>
         </div>

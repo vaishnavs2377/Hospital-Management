@@ -4,7 +4,7 @@ from django.utils import timezone
 from django.views import View
 
 from apps.accounts.mixins import AdminRequiredMixin, DoctorRequiredMixin, PatientRequiredMixin
-from apps.directory.models import Department, DoctorProfile
+from apps.directory.models import Clinic, Department, DoctorProfile
 from apps.scheduling.models import Slot
 from apps.scheduling.services import build_time_ruler_bars
 
@@ -12,21 +12,23 @@ from apps.scheduling.services import build_time_ruler_bars
 class HomeView(View):
     def get(self, request):
         today = timezone.localdate()
+        clinics = Clinic.objects.filter(is_active=True).order_by("name")
         departments = Department.objects.filter(is_active=True, show_for_booking=True).annotate(
             active_docs=Count("doctors", filter=Q(doctors__is_active=True))
         )
-        featured_doctors = DoctorProfile.objects.filter(
+        doctors_count = DoctorProfile.objects.filter(
             is_active=True, department__is_active=True, department__show_for_booking=True
-        ).select_related("user", "department")[:3]
-        open_today = []
-        for doc in featured_doctors:
-            next_slot = Slot.objects.bookable().filter(doctor=doc).order_by("date", "start_time").first()
-            bars = build_time_ruler_bars(doc, today)
-            open_today.append({"doctor": doc, "next_slot": next_slot, "bars": bars})
+        ).count()
         return render(
             request,
             "core/home.html",
-            {"departments": departments, "open_today": open_today, "today": today},
+            {
+                "clinics": clinics,
+                "clinics_count": clinics.count(),
+                "doctors_count": doctors_count,
+                "departments_count": departments.count(),
+                "today": today,
+            },
         )
 
 
@@ -40,12 +42,19 @@ class FindUsView(View):
 
     def get(self, request):
         base_template = "base_patient.html" if (request.user.is_authenticated and request.user.role == "patient") else "base_public.html"
+        all_clinics = list(Clinic.objects.filter(is_active=True).order_by("name"))
         doc_slug = request.GET.get("doctor")
+        clinic_slug = request.GET.get("clinic")
         target_doctor = DoctorProfile.objects.filter(slug=doc_slug).select_related("user", "department", "clinic").first() if doc_slug else None
+        target_clinic = Clinic.objects.filter(slug=clinic_slug, is_active=True).first() if clinic_slug else None
+
         lat, lng = 10.7750, 76.6510
-        pin_title = "Halcyon Clinic"
-        pin_addr = "Stadium Bypass Road, Palayapettai, Palakkad"
+        pin_title = "Partner Clinics — Palakkad"
+        pin_addr = "Select any partner clinic below or on the map for directions."
+        is_single_target = False
+
         if target_doctor:
+            is_single_target = True
             pin_title = target_doctor.full_name
             if target_doctor.clinic:
                 pin_title = f"{target_doctor.full_name} — {target_doctor.clinic.name}"
@@ -58,11 +67,19 @@ class FindUsView(View):
                     if key in room_low:
                         lat, lng = coords
                         break
+        elif target_clinic:
+            is_single_target = True
+            pin_title = target_clinic.name
+            pin_addr = target_clinic.address
+            lat, lng = target_clinic.latitude, target_clinic.longitude
+
         return render(
             request,
             "core/find_us.html",
             {
                 "base_template": base_template,
+                "all_clinics": all_clinics,
+                "is_single_target": is_single_target,
                 "target_lat": lat,
                 "target_lng": lng,
                 "pin_title": pin_title,

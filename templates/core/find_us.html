@@ -1,19 +1,22 @@
 {% extends base_template %}
-{% block title %}Find us — Halcyon Clinic, Palakkad{% endblock %}
+{% block title %}Clinic Locations — Halcyon{% endblock %}
 {% block extra_css %}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 {% endblock %}
 {% block content %}
 <div class="row g-4">
   <div class="col-lg-4">
-    <h1 class="h2 mb-2">Find us</h1>
+    <h1 class="h2 mb-2">{% if is_single_target %}{{ pin_title }}{% else %}Partner clinics map{% endif %}</h1>
     <p class="text-muted">{{ pin_addr }}</p>
+    {% if is_single_target %}
     <div class="d-flex flex-wrap gap-2 mb-3">
       <a href="https://www.google.com/maps/dir/?api=1&destination={{ target_lat }},{{ target_lng }}" target="_blank" rel="noopener" class="btn btn-hc-primary btn-sm">Open Google Maps directions</a>
       <button type="button" id="hc-use-my-location" class="btn btn-hc-outline btn-sm">Route from my location</button>
     </div>
+    {% endif %}
     <div id="hc-route-info" class="hc-note hc-note-success mb-3 d-none"></div>
 
+    {% if is_single_target %}
     <div class="hc-card mb-3">
       <h2 class="h6 mb-2">Route from Palakkad landmarks</h2>
       <div class="d-flex flex-wrap gap-2">
@@ -22,19 +25,23 @@
         <button type="button" class="btn btn-hc-outline btn-sm" data-origin="10.7768,76.6549" data-label="KSRTC Bus Stand Palakkad">KSRTC Stand</button>
       </div>
     </div>
+    {% endif %}
 
-    <div class="hc-card mb-3">
-      <h2 class="h6 mb-2">Hours</h2>
-      <div class="d-flex justify-content-between small py-1 border-bottom"><span>Monday to Friday</span><span class="hc-tabular">8:00 to 18:00</span></div>
-      <div class="d-flex justify-content-between small py-1 border-bottom"><span>Saturday</span><span class="hc-tabular">9:00 to 13:00</span></div>
-      <div class="d-flex justify-content-between small py-1"><span>Sunday</span><span>Closed</span></div>
-    </div>
     <div class="hc-card">
-      <h2 class="h6 mb-2">Clinic Wings</h2>
-      <div class="small py-1 border-bottom d-flex justify-content-between"><span>Ground: Reception &amp; Billing</span><span class="text-muted">Main Lobby</span></div>
-      <div class="small py-1 border-bottom d-flex justify-content-between"><span>First Floor: Paediatrics, Dermatology</span><span class="text-muted">East Wing</span></div>
-      <div class="small py-1 border-bottom d-flex justify-content-between"><span>Second Floor: Cardiology, General Medicine</span><span class="text-muted">Main Wing</span></div>
-      <div class="small py-1 d-flex justify-content-between"><span>Third Floor: ENT, Orthopaedics</span><span class="text-muted">West Wing</span></div>
+      <h2 class="h6 mb-2">Partner Clinics in Palakkad</h2>
+      {% for c in all_clinics %}
+      <div class="py-2 {% if not forloop.last %}border-bottom{% endif %}">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <div>
+            <a href="/find-us/?clinic={{ c.slug }}" class="fw-semibold text-decoration-none" style="color:var(--hc-cypress);">{{ c.name }}</a>
+            <div class="small text-muted">{{ c.address }}</div>
+          </div>
+          <a href="https://www.google.com/maps/dir/?api=1&destination={{ c.latitude }},{{ c.longitude }}" target="_blank" rel="noopener" class="btn btn-hc-outline btn-sm flex-shrink-0">Directions</a>
+        </div>
+      </div>
+      {% empty %}
+      <p class="small text-muted mb-0">No active clinics listed yet.</p>
+      {% endfor %}
     </div>
   </div>
   <div class="col-lg-8">
@@ -49,14 +56,27 @@
 <script>
   const CLINIC_LAT = {{ target_lat }};
   const CLINIC_LNG = {{ target_lng }};
-  const map = L.map("halcyon-map").setView([CLINIC_LAT, CLINIC_LNG], 15);
+  const IS_SINGLE = {{ is_single_target|yesno:"true,false" }};
+  const map = L.map("halcyon-map").setView([CLINIC_LAT, CLINIC_LNG], IS_SINGLE ? 15 : 13);
   L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
     maxZoom: 19,
     attribution: "Tiles &copy; Esri"
   }).addTo(map);
-  L.marker([CLINIC_LAT, CLINIC_LNG]).addTo(map).bindPopup("<b>{{ pin_title|escapejs }}</b><br>{{ pin_addr|escapejs }}").openPopup();
-  L.marker([10.7740, 76.6532]).addTo(map).bindPopup("Indira Gandhi Municipal Stadium, Palakkad");
-  L.marker([10.7708, 76.6514]).addTo(map).bindPopup("Palakkad Town Railway Station");
+  if (IS_SINGLE) {
+    L.marker([CLINIC_LAT, CLINIC_LNG]).addTo(map).bindPopup("<b>{{ pin_title|escapejs }}</b><br>{{ pin_addr|escapejs }}").openPopup();
+  } else {
+    const clinicMarkers = [
+      {% for c in all_clinics %}
+      { name: "{{ c.name|escapejs }}", addr: "{{ c.address|escapejs }}", lat: {{ c.latitude }}, lng: {{ c.longitude }}, slug: "{{ c.slug|escapejs }}" },
+      {% endfor %}
+    ];
+    const bounds = [];
+    clinicMarkers.forEach(c => {
+      L.marker([c.lat, c.lng]).addTo(map).bindPopup(`<b>${c.name}</b><br>${c.addr}<br><a href="/find-us/?clinic=${c.slug}">Directions</a>`);
+      bounds.push([c.lat, c.lng]);
+    });
+    if (bounds.length > 1) map.fitBounds(bounds, { padding: [40, 40] });
+  }
 
   let routeLayer = null;
   let originMarker = null;
