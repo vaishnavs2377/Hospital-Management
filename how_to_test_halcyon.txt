@@ -1,0 +1,133 @@
+HALCYON — STEP-BY-STEP GATEWAY TESTING & VERIFICATION GUIDE
+================================================================
+
+1. DEMO LOGIN CREDENTIALS (from seed_demo)
+------------------------------------------
+Administrator (Platform Super-Admin):
+  Name     : Divya Shetty
+  Email    : divya@halcyon.example
+  Password : HalcyonAdmin123!
+
+Patient:
+  Name     : Kavya Nair
+  Email    : kavya.nair@example.com
+  Password : HalcyonPat123!
+
+Walk-in Sample Patient (no login account; for Admin desk lookup):
+  Name     : Suresh Kulkarni
+
+Doctors (all share password: HalcyonDoc123!):
+  - Dr. Sundeep K.B       | sundeep@halcyon.example | Cardiology       | KIMS Avitis Hospital
+  - Dr. Bharat Gopal      | bharat@halcyon.example  | General medicine | Lakshmi Hospital
+  - Dr. P. S. Aneesh      | aneesh@halcyon.example  | Dermatology      | Thangam Hospital (PMRC)
+  - Dr. Naveen Sivadas    | naveen@halcyon.example  | Paediatrics      | Lakshmi Hospital
+  - Dr. Sankar Viswanath  | sankar@halcyon.example  | ENT              | Ascent ENT Hospital
+  - Dr. Nithin M          | nithin@halcyon.example  | Orthopaedics     | KIMS Avitis Hospital
+  - Dr. Usha Vijayapadman | usha@halcyon.example    | Dermatology      | Inactive (deactivated test)
+
+
+2. STEP 0 — AUTOMATED CHECKS & SERVER STARTUP
+---------------------------------------------
+Run in terminal from c:\Users\vaish\Hospital Management:
+
+  .venv\Scripts\python.exe -m pytest
+  .venv\Scripts\python.exe manage.py seed_demo
+  .venv\Scripts\python.exe manage.py runserver
+
+Open: http://127.0.0.1:8000/
+
+
+3. STEP 1 — PUBLIC & MARKETPLACE GATEWAY (BEFORE LOGIN)
+-------------------------------------------------------
+[ ] Home Page (/)
+    - Confirm clean landing page with Sign in, Patient sign up, Register your clinic,
+      and Join as a doctor buttons (no booking forms or live doctor schedules before login).
+    - Confirm right-hand card shows "Network at a glance" with clinic/doctor/department counts.
+[ ] Partner Clinics Map (/find-us/)
+    - Click "Explore clinic map" and verify all Palakkad partner clinics appear as pins
+      with working Google Maps "Directions" links.
+[ ] Self-Registration
+    - /register/        : Patient sign up (live email & mobile uniqueness check).
+    - /register/clinic/ : Register a new clinic + clinic admin account.
+    - /register/doctor/ : Register as a doctor (linked to a clinic or independent).
+
+
+4. STEP 2 — PATIENT GATEWAY
+---------------------------
+Sign in at /sign-in/ as Patient (kavya.nair@example.com / HalcyonPat123!):
+
+[ ] Dashboard (/dashboard/)
+    - Confirm upcoming appointments, quick links, and summary load cleanly.
+[ ] Browse & Filter Doctors (/doctors/)
+    - Filter by Clinic, Department, or search name.
+    - Open a doctor (/doctors/<slug>/), switch dates on the 14-day strip / 30-day calendar,
+      and verify the 15-minute time ruler and open slot grid update live.
+[ ] Online Booking + Payment Hold (/book/details/)
+    - Select an open slot -> fill visit details -> choose "Pay online".
+    - Confirm the 5-minute hold countdown starts and simulated checkout opens.
+    - Complete payment -> verify redirect to /book/confirmed/APT-YYYYMMDD-NNNN/.
+[ ] Pay-at-Hospital Booking
+    - Book another slot and choose "Pay at hospital".
+    - Confirm immediate booking with consultation fee only (no Rs. 30 online booking fee).
+[ ] Slip, QR & Exact Directions (/book/confirmed/APT-YYYYMMDD-NNNN/)
+    - Verify QR code, Save as PDF / Print stylesheet, Add to calendar (.ics),
+      and "Get directions" (opens /find-us/?doctor=... pinned to that doctor's clinic).
+[ ] My Appointments (/appointments/) & Cancellation
+    - Check All / Upcoming / Completed / Cancelled tabs (past dates excluded from Upcoming).
+    - Cancel a future booking (>2h before start) -> verify slot is freed and full refund shown.
+[ ] Profile & Receipts (/profile/)
+    - Verify Email and Date of birth are locked; name, mobile, gender, address,
+      and emergency contact are editable; receipts show payments and refunds.
+
+
+5. STEP 3 — DOCTOR GATEWAY
+--------------------------
+Sign out (/sign-out/), then sign in at /sign-in/ as Doctor (sundeep@halcyon.example / HalcyonDoc123!):
+
+[ ] Today's Schedule (/doctor/today/)
+    - Verify only Dr. Sundeep's own appointments are shown.
+    - Verify patient phone numbers are masked (e.g. +91 98860 22xxx).
+    - Verify Completed and No-show buttons unlock only after slot start time.
+[ ] All Appointments (/doctor/appointments/)
+    - Filter by date and verify only this doctor's appointments appear.
+[ ] Read-Only Schedule & Profile (/doctor/schedule/, /doctor/profile/)
+    - Verify both are read-only and show accurate clinic, hours, and fees.
+
+
+6. STEP 4 — ADMIN / FRONT-DESK GATEWAY
+--------------------------------------
+Sign out, then sign in at /sign-in/ as Administrator (divya@halcyon.example / HalcyonAdmin123!):
+
+[ ] Dashboard (/admin/)
+    - Verify today's stats, 14-day chart, and needs-attention list.
+[ ] Walk-in / Phone Booking (/admin/book/)
+    - Look up a patient by mobile or enter a new walk-in (name + mobile only).
+    - Book a slot (allowed even within 1 hour of start) and check /admin/slip/<reference>/
+      (consultation fee only, no Rs. 30 online fee).
+[ ] Appointments Management (/admin/appointments/)
+    - Filter by status/date.
+    - Reschedule with a required reason -> status stays Confirmed, old slot freed, new slot booked.
+    - Cancel with reason, or mark Completed / No-show after slot start.
+[ ] Directory & Scheduling
+    - /admin/doctors/ & /admin/departments/ : add, edit, and deactivate (never delete).
+    - /admin/schedule/ : edit weekly hours, add holidays, add doctor leave (verify clash list).
+[ ] Patients (/admin/patients/)
+    - View registered and walk-in patients and trigger password reset.
+[ ] Payments & Refunds (/admin/payments/)
+    - Mark a pay-at-desk booking as Received.
+    - Process a refund_due item, resend a failed payment link, and test CSV export.
+[ ] Reports & Audit Trail (/admin/reports/, /admin/audit/)
+    - Verify cancellation rate, no-show rate, slot utilization, doctor workload, CSV export,
+      and append-only audit log entries.
+
+
+7. STEP 5 — SECURITY & CLEANUP CHECKS
+-------------------------------------
+[ ] Role Guards (403 Access Denied)
+    - Logged in as Patient -> visit /admin/ or /doctor/today/ -> expect 403.
+    - Logged in as Doctor  -> visit /admin/payments/ -> expect 403.
+[ ] Password Reset (/reset/)
+    - Submit a registered email, open the reset link printed in the runserver terminal,
+      and verify it works once and expires after use.
+[ ] Overdue No-Show Cleanup Command (optional)
+    - Run: .venv\Scripts\python.exe manage.py mark_overdue_noshows

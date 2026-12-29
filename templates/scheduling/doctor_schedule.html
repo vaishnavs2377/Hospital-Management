@@ -2,9 +2,27 @@
 {% block title %}My schedule — Halcyon Doctor{% endblock %}
 {% block content %}
 <div class="mb-4">
-  <h1 class="h2 mb-0">My schedule</h1>
-  <p class="text-muted small mb-0">Read-only hours, leave and holidays. Changes are requested through reception.</p>
+  <h1 class="h2 mb-0">My schedule &amp; leave</h1>
+  <p class="text-muted small mb-0">View your weekly hours, hospital holidays, and mark leave days.</p>
 </div>
+
+{% if clashes %}
+<div class="hc-note hc-note-warn mb-4">
+  <div class="fw-semibold mb-2">Affected confirmed appointments during this leave ({{ clashes|length }}):</div>
+  {% for c in clashes %}
+    <div class="d-flex justify-content-between align-items-center small py-1 border-bottom">
+      <span>{{ c.reference }} — {{ c.patient.full_name }} ({{ c.slot.date|date:"d M" }} {{ c.slot.start_time|time:"H:i" }})</span>
+      <form method="post" action="/doctor/appointments/{{ c.reference }}/cancel/" class="d-inline">
+        {% csrf_token %}
+        <input type="hidden" name="reason" value="Doctor on leave">
+        <input type="hidden" name="next" value="/doctor/schedule/">
+        <button type="submit" class="btn btn-hc-danger btn-sm">Cancel &amp; refund</button>
+      </form>
+    </div>
+  {% endfor %}
+</div>
+{% endif %}
+
 <div class="row g-4">
   <div class="col-lg-8">
     <div class="hc-card">
@@ -22,6 +40,42 @@
     </div>
   </div>
   <div class="col-lg-4 d-flex flex-column gap-3">
+    <div class="hc-card">
+      <h2 class="h6 mb-3">Mark leave</h2>
+      <form method="post" class="d-flex flex-column gap-2">
+        {% csrf_token %}
+        <div>
+          <label class="form-label small mb-1">From date</label>
+          {{ leave_form.from_date }}
+        </div>
+        <div>
+          <label class="form-label small mb-1">To date</label>
+          {{ leave_form.to_date }}
+        </div>
+        <div class="form-check">
+          {{ leave_form.full_day }}
+          <label class="form-check-label small" for="{{ leave_form.full_day.id_for_label }}">Full day leave</label>
+        </div>
+        <div class="row g-2">
+          <div class="col-6">
+            <label class="form-label small mb-1">Start (if partial)</label>
+            {{ leave_form.start_time }}
+          </div>
+          <div class="col-6">
+            <label class="form-label small mb-1">End (if partial)</label>
+            {{ leave_form.end_time }}
+          </div>
+        </div>
+        <div>
+          <label class="form-label small mb-1">Reason</label>
+          {{ leave_form.reason }}
+        </div>
+        {% if leave_form.errors %}
+          <div class="text-danger small">{{ leave_form.errors }}</div>
+        {% endif %}
+        <button type="submit" class="btn btn-hc-primary btn-sm mt-1">Save leave &amp; block slots</button>
+      </form>
+    </div>
     <div class="hc-card">
       <h2 class="h6 mb-2">Weekly hours ({{ doctor.slot_minutes }} min slots)</h2>
       {% for h in hours %}

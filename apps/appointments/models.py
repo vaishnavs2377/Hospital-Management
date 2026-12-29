@@ -43,6 +43,7 @@ class Appointment(models.Model):
     booked_via = models.CharField(max_length=10, choices=BookedVia.choices, default=BookedVia.ONLINE, db_index=True)
     created_at = models.DateTimeField(default=timezone.now, db_index=True)
     cancelled_reason = models.CharField(max_length=255, blank=True, default="")
+    doctor_notes = models.TextField(blank=True, default="")
 
     objects = AppointmentQuerySet.as_manager()
 

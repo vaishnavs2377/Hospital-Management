@@ -70,12 +70,12 @@ class Command(BaseCommand):
             },
         )
         admin_user = User.objects.get(email="divya@halcyon.example")
-        if not admin_user.is_superuser:
-            admin_user.is_superuser = True
-            admin_user.save(update_fields=["is_superuser"])
-        if not admin_user.has_usable_password():
-            admin_user.set_password("HalcyonAdmin123!")
-            admin_user.save(update_fields=["password"])
+        admin_user.role = User.Role.ADMIN
+        admin_user.is_staff = True
+        admin_user.is_superuser = True
+        admin_user.is_active = True
+        admin_user.set_password("HalcyonAdmin123!")
+        admin_user.save(update_fields=["role", "is_staff", "is_superuser", "is_active", "password"])
 
         doctors_data = [
             ("Dr. Sundeep K.B", "sundeep@halcyon.example", "+91 98450 10001", "Cardiology", "KIMS Avitis Hospital", "Interventional Cardiology", "MRCP (UK), DNB (Cardiology)", 14, 900, "KIMS Avitis Hospital, Stadium Bypass Road, Palakkad", 30, True, [0, 1, 2, 3, 4], time(9, 0), time(13, 0)),

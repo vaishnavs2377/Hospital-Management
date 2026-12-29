@@ -33,6 +33,7 @@ from .services import (
     confirm_booking,
     mark_outcome,
     reschedule_appointment,
+    update_doctor_notes,
 )
 
 
@@ -279,6 +280,15 @@ class DoctorTodayView(DoctorRequiredMixin, View):
                     selected_appt = item["appointment"]
                     break
 
+        patient_history = []
+        if selected_appt:
+            patient_history = list(
+                Appointment.objects.filter(doctor=doctor, patient=selected_appt.patient)
+                .exclude(pk=selected_appt.pk)
+                .select_related("slot")
+                .order_by("-slot__date", "-slot__start_time")[:5]
+            )
+
         return render(
             request,
             "appointments/doctor_today.html",
@@ -288,6 +298,7 @@ class DoctorTodayView(DoctorRequiredMixin, View):
                 "timeline": timeline,
                 "selected_appt": selected_appt,
                 "selected_can_mark": can_mark_outcome(selected_appt, now=now) if selected_appt else False,
+                "patient_history": patient_history,
                 "completed_count": completed_count,
                 "waiting_count": waiting_count,
                 "coming_count": coming_count,
@@ -318,6 +329,52 @@ class DoctorOutcomeView(DoctorRequiredMixin, View):
         except (TooEarlyError, InvalidStateError) as exc:
             messages.error(request, str(exc))
         return redirect("appointments:doctor_today")
+
+
+class DoctorCancelView(DoctorRequiredMixin, View):
+    def post(self, request, reference):
+        appt = get_object_or_404(Appointment, reference=reference, doctor=request.user.doctor_profile)
+        reason = (request.POST.get("reason") or "").strip() or "Cancelled by doctor"
+        try:
+            cancel_appointment(appt, request.user, reason=reason)
+            messages.success(request, f"Appointment {appt.reference} cancelled and slot released.")
+        except InvalidStateError as exc:
+            messages.error(request, str(exc))
+        next_url = request.POST.get("next") or ""
+        if next_url.startswith("/doctor/"):
+            return redirect(next_url)
+        return redirect("appointments:doctor_today")
+
+
+class DoctorNoteView(DoctorRequiredMixin, View):
+    def post(self, request, reference):
+        appt = get_object_or_404(Appointment, reference=reference, doctor=request.user.doctor_profile)
+        notes = request.POST.get("doctor_notes", "")
+        try:
+            update_doctor_notes(appt, notes, request.user)
+            messages.success(request, f"Saved visit comments for {appt.reference}.")
+        except InvalidStateError as exc:
+            messages.error(request, str(exc))
+        next_url = request.POST.get("next") or ""
+        if next_url.startswith("/doctor/"):
+            return redirect(next_url)
+        return redirect(f"/doctor/today/?selected={appt.reference}")
+
+
+class DoctorPatientHistoryView(DoctorRequiredMixin, View):
+    def get(self, request, patient_code):
+        doctor = request.user.doctor_profile
+        patient = get_object_or_404(PatientProfile, patient_code=patient_code)
+        visits = (
+            Appointment.objects.filter(doctor=doctor, patient=patient)
+            .select_related("slot")
+            .order_by("-slot__date", "-slot__start_time")
+        )
+        return render(
+            request,
+            "appointments/doctor_patient_history.html",
+            {"doctor": doctor, "patient": patient, "visits": visits},
+        )
 
 
 class AdminAppointmentsView(AdminRequiredMixin, View):

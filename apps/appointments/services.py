@@ -195,7 +195,9 @@ def cancel_appointment(appointment, actor, reason=""):
 
     with _booking_lock():
         with transaction.atomic():
-            appt = Appointment.objects.select_for_update().select_related("slot", "patient").get(pk=appointment.pk)
+            appt = Appointment.objects.select_for_update().select_related("slot", "patient", "doctor__user").get(pk=appointment.pk)
+            if actor.role == "doctor" and appt.doctor.user_id != actor.id:
+                raise InvalidStateError("You can only cancel your own appointments.")
             if appt.status != Appointment.Status.CONFIRMED:
                 raise InvalidStateError("Only confirmed appointments can be cancelled.")
 
@@ -296,6 +298,26 @@ def mark_outcome(appointment, outcome, actor):
                 remarks=f"Slot {appt.slot.date} {appt.slot.start_time:%H:%M}",
             )
             return appt
+
+
+def update_doctor_notes(appointment, notes, actor):
+    if actor.role != "doctor" or appointment.doctor.user_id != actor.id:
+        raise InvalidStateError("You can only add comments to your own appointments.")
+    cleaned = (notes or "").strip()
+    appointment.doctor_notes = cleaned
+    appointment.save(update_fields=["doctor_notes"])
+    AuditLog.objects.create(
+        entity_type="Appointment",
+        entity_id=appointment.reference,
+        action="doctor_note_updated",
+        from_state=appointment.status,
+        to_state=appointment.status,
+        actor_user=actor,
+        actor_name=actor.full_name,
+        actor_role=actor.role,
+        remarks=cleaned[:250] or "Cleared note",
+    )
+    return appointment
 
 
 def mark_overdue_appointments_noshow(before_date=None):

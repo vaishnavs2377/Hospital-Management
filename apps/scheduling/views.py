@@ -162,7 +162,9 @@ class DoctorAvailabilityAPI(View):
 
 
 class DoctorScheduleView(DoctorRequiredMixin, View):
-    def get(self, request):
+    template_name = "scheduling/doctor_schedule.html"
+
+    def _context(self, request, leave_form=None, clashes=None):
         doctor = request.user.doctor_profile
         today = timezone.localdate()
         week_start = today - timedelta(days=today.weekday())
@@ -173,15 +175,41 @@ class DoctorScheduleView(DoctorRequiredMixin, View):
         slots = Slot.objects.filter(
             doctor=doctor, date__gte=week_days[0], date__lte=week_days[-1]
         ).prefetch_related("appointments__patient").order_by("date", "start_time")
-        return render(
-            request,
-            "scheduling/doctor_schedule.html",
-            {
-                "doctor": doctor,
-                "week_days": week_days,
-                "hours": hours,
-                "leaves": leaves,
-                "holidays": holidays,
-                "slots": slots,
-            },
-        )
+        return {
+            "doctor": doctor,
+            "week_days": week_days,
+            "hours": hours,
+            "leaves": leaves,
+            "holidays": holidays,
+            "slots": slots,
+            "leave_form": leave_form or LeaveForm(initial={"doctor": doctor}),
+            "clashes": clashes or [],
+        }
+
+    def get(self, request):
+        return render(request, self.template_name, self._context(request))
+
+    def post(self, request):
+        doctor = request.user.doctor_profile
+        post_data = request.POST.copy()
+        post_data["doctor"] = str(doctor.pk)
+        form = LeaveForm(post_data)
+        if form.is_valid():
+            d = form.cleaned_data
+            leave, clashes = add_leave(
+                doctor=doctor,
+                from_date=d["from_date"],
+                to_date=d["to_date"],
+                full_day=d["full_day"],
+                start_time=d["start_time"],
+                end_time=d["end_time"],
+                reason=d["reason"],
+                actor=request.user,
+                block_now=True,
+            )
+            if clashes:
+                messages.warning(request, f"Leave marked, with {len(clashes)} affected appointment(s) to review.")
+            else:
+                messages.success(request, "Leave marked and unbooked slots blocked.")
+            return render(request, self.template_name, self._context(request, leave_form=form, clashes=clashes))
+        return render(request, self.template_name, self._context(request, leave_form=form), status=400)

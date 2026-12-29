@@ -1,0 +1,46 @@
+{% extends "base_staff.html" %}
+{% load halcyon_tags %}
+{% block title %}Patient History — {{ patient.full_name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h2 mb-1">{{ patient.full_name }}</h1>
+    <p class="text-muted small mb-0">
+      Patient ID: <span class="hc-tabular fw-semibold">{{ patient.patient_code }}</span> &bull;
+      Mobile: <span class="hc-tabular">{{ patient.mobile|mask_mobile }}</span>
+      {% if patient.gender %}&bull; {{ patient.gender }}{% endif %}
+    </p>
+  </div>
+  <a href="/doctor/appointments/" class="btn btn-hc-outline btn-sm">&larr; Back to appointments</a>
+</div>
+
+<div class="hc-card">
+  <h2 class="h5 mb-3">Visit history with {{ doctor.full_name }}</h2>
+  <table class="table align-middle hc-responsive-table mb-0">
+    <thead>
+      <tr><th>Reference</th><th>Date &amp; Time</th><th>Visit type</th><th>Reason</th><th>Status</th><th>Doctor comments</th></tr>
+    </thead>
+    <tbody>
+      {% for v in visits %}
+      <tr>
+        <td class="hc-tabular fw-semibold">{{ v.reference }}</td>
+        <td class="hc-tabular small">{{ v.slot.date|date:"D d M Y" }}, {{ v.slot.start_time|time:"H:i" }}</td>
+        <td class="small">{{ v.visit_type }}</td>
+        <td class="small text-muted">{{ v.reason|default:"—" }}</td>
+        <td>{% status_badge v.status %}</td>
+        <td class="small" style="min-width: 220px;">
+          <form method="post" action="/doctor/appointments/{{ v.reference }}/note/" class="d-flex gap-1">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="/doctor/patients/{{ patient.patient_code }}/">
+            <input name="doctor_notes" value="{{ v.doctor_notes }}" class="form-control form-control-sm" placeholder="Add note...">
+            <button type="submit" class="btn btn-hc-outline btn-sm">Save</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="text-center text-muted py-4">No visits recorded with you yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

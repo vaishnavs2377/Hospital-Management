@@ -81,3 +81,46 @@ def test_admin_reschedule_and_walk_in_within_hour(client):
         assert s2.status == Slot.Status.BOOKED
         assert AppointmentHistory.objects.filter(appointment=appt, from_slot=s1, to_slot=s2).exists()
         assert client.get("/admin/patients/").status_code == 200
+
+
+@pytest.mark.django_db
+def test_doctor_notes_history_leave_and_cancel(client):
+    dept = Department.objects.create(name="General medicine")
+    d_user = User.objects.create_user(email="doc_ext@example.com", password="Password123!", role=User.Role.DOCTOR, full_name="Dr. Bharat", mobile="+91 98450 90001")
+    doc = DoctorProfile.objects.create(user=d_user, department=dept, speciality="Internal Medicine", qualification="MD", experience_years=12, consultation_fee=600, room="101", slot_minutes=30)
+    p_user = User.objects.create_user(email="pat_ext@example.com", password="Password123!", role=User.Role.PATIENT, full_name="Ananya", mobile="+91 98450 90002")
+    pat = PatientProfile.objects.create(user=p_user, patient_code="P-0309", full_name="Ananya", mobile="+91 98450 90002")
+    s1 = Slot.objects.create(doctor=doc, date=date(2026, 12, 30), start_time=time(9, 0), end_time=time(9, 30), status=Slot.Status.OPEN)
+    s2 = Slot.objects.create(doctor=doc, date=date(2026, 12, 30), start_time=time(10, 0), end_time=time(10, 30), status=Slot.Status.OPEN)
+
+    appt = confirm_booking(s1.id, pat, {"reason": "Fever"}, booked_by=p_user)
+    client.force_login(d_user)
+
+    # Save doctor comment
+    resp = client.post(f"/doctor/appointments/{appt.reference}/note/", {"doctor_notes": "Prescribed rest and hydration"})
+    assert resp.status_code == 302
+    appt.refresh_from_db()
+    assert appt.doctor_notes == "Prescribed rest and hydration"
+
+    # View patient history
+    hist_resp = client.get(f"/doctor/patients/{pat.patient_code}/")
+    assert hist_resp.status_code == 200
+    assert b"Prescribed rest and hydration" in hist_resp.content
+
+    # Mark leave -> detects clash with appt and blocks open slot s2
+    leave_resp = client.post(
+        "/doctor/schedule/",
+        {"from_date": "2026-12-30", "to_date": "2026-12-30", "full_day": "on", "reason": "Conference"},
+    )
+    assert leave_resp.status_code == 200
+    assert appt.reference.encode() in leave_resp.content
+    s2.refresh_from_db()
+    assert s2.status == Slot.Status.LEAVE
+
+    # Doctor cancels appointment
+    cancel_resp = client.post(f"/doctor/appointments/{appt.reference}/cancel/", {"reason": "Doctor on leave"})
+    assert cancel_resp.status_code == 302
+    appt.refresh_from_db()
+    s1.refresh_from_db()
+    assert appt.status == Appointment.Status.CANCELLED
+    assert s1.status == Slot.Status.OPEN

@@ -66,7 +66,10 @@
     <div class="hc-card">
       <h2 class="h5 mb-3">Selected visit</h2>
       {% if selected_appt %}
-        <div class="mb-2">{% status_badge selected_appt.status %}</div>
+        <div class="mb-2 d-flex justify-content-between align-items-center">
+          {% status_badge selected_appt.status %}
+          <a href="/doctor/patients/{{ selected_appt.patient.patient_code }}/" class="small text-decoration-none" style="color:var(--hc-cypress);">Full patient history &rarr;</a>
+        </div>
         <div class="fw-semibold fs-5">{{ selected_appt.patient.full_name }}</div>
         <div class="small text-muted mb-3">{{ selected_appt.visit_type }}</div>
         <div class="small py-1 border-bottom d-flex justify-content-between"><span>Time</span><strong class="hc-tabular">{{ selected_appt.slot.start_time|time:"H:i" }}</strong></div>
@@ -76,16 +79,59 @@
           <div class="small text-muted mb-1">Reason for visit</div>
           <p class="small mb-3">{{ selected_appt.reason|default:"No reason provided" }}</p>
         </div>
+
+        <form method="post" action="/doctor/appointments/{{ selected_appt.reference }}/note/" class="mb-3">
+          {% csrf_token %}
+          <label class="form-label small text-muted mb-1" for="doctor-notes-input">Doctor comments / visit notes</label>
+          <textarea id="doctor-notes-input" name="doctor_notes" rows="2" class="form-control form-control-sm mb-2" placeholder="Add visit remarks or follow-up notes...">{{ selected_appt.doctor_notes }}</textarea>
+          <button type="submit" class="btn btn-hc-outline btn-sm">Save comment</button>
+        </form>
+
         {% if selected_appt.status == 'Confirmed' %}
           {% if selected_can_mark %}
-            <form method="post" action="/doctor/appointments/{{ selected_appt.reference }}/outcome/" class="d-grid gap-2">
+            <form method="post" action="/doctor/appointments/{{ selected_appt.reference }}/outcome/" class="d-grid gap-2 mb-2">
               {% csrf_token %}
               <button type="submit" name="outcome" value="Completed" class="btn btn-hc-primary">Mark completed</button>
               <button type="submit" name="outcome" value="No-show" class="btn btn-hc-outline">Mark no-show</button>
             </form>
           {% else %}
-            <div class="hc-note small text-muted">Outcome buttons unlock at {{ selected_appt.slot.start_time|time:"H:i" }}.</div>
+            <div class="hc-note small text-muted mb-2">Outcome buttons unlock at {{ selected_appt.slot.start_time|time:"H:i" }}.</div>
           {% endif %}
+          <button type="button" class="btn btn-hc-danger btn-sm w-100 mb-3" data-bs-toggle="modal" data-bs-target="#docCancelModal">Cancel appointment</button>
+          <div class="modal fade" id="docCancelModal" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered">
+              <div class="modal-content">
+                <form method="post" action="/doctor/appointments/{{ selected_appt.reference }}/cancel/">
+                  {% csrf_token %}
+                  <div class="modal-header"><h5 class="modal-title">Cancel {{ selected_appt.reference }}?</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                  <div class="modal-body">
+                    <p class="small mb-2">Cancelling frees the slot and refunds any online payment in full.</p>
+                    <label class="form-label small">Reason</label>
+                    <input name="reason" class="form-control" placeholder="Doctor unavailable / rescheduled">
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-hc-outline" data-bs-dismiss="modal">Keep</button>
+                    <button type="submit" class="btn btn-hc-danger">Cancel appointment</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        {% endif %}
+
+        {% if patient_history %}
+        <div class="border-top pt-3 mt-2">
+          <div class="small fw-semibold mb-2">Recent visits with you</div>
+          {% for h in patient_history %}
+            <div class="small py-1 border-bottom">
+              <div class="d-flex justify-content-between">
+                <span class="hc-tabular">{{ h.slot.date|date:"d M Y" }}</span>
+                <span class="text-muted">{{ h.status }}</span>
+              </div>
+              {% if h.doctor_notes %}<div class="text-muted">{{ h.doctor_notes|truncatechars:70 }}</div>{% endif %}
+            </div>
+          {% endfor %}
+        </div>
         {% endif %}
       {% else %}
         <p class="text-muted small mb-0">Select an appointment to view details.</p>
