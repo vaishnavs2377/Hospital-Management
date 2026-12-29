@@ -7,9 +7,9 @@
 <div class="row g-4">
   <div class="col-lg-4">
     <h1 class="h2 mb-2">Find us</h1>
-    <p class="text-muted">{{ clinic.address }}</p>
+    <p class="text-muted">{{ pin_addr }}</p>
     <div class="d-flex flex-wrap gap-2 mb-3">
-      <a href="https://www.google.com/maps/dir/?api=1&destination=10.7750,76.6510" target="_blank" rel="noopener" class="btn btn-hc-primary btn-sm">Open Google Maps directions</a>
+      <a href="https://www.google.com/maps/dir/?api=1&destination={{ target_lat }},{{ target_lng }}" target="_blank" rel="noopener" class="btn btn-hc-primary btn-sm">Open Google Maps directions</a>
       <button type="button" id="hc-use-my-location" class="btn btn-hc-outline btn-sm">Route from my location</button>
     </div>
     <div id="hc-route-info" class="hc-note hc-note-success mb-3 d-none"></div>
@@ -47,14 +47,14 @@
 {% block extra_js %}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-  const CLINIC_LAT = 10.7750;
-  const CLINIC_LNG = 76.6510;
+  const CLINIC_LAT = {{ target_lat }};
+  const CLINIC_LNG = {{ target_lng }};
   const map = L.map("halcyon-map").setView([CLINIC_LAT, CLINIC_LNG], 15);
   L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
     maxZoom: 19,
     attribution: "Tiles &copy; Esri"
   }).addTo(map);
-  L.marker([CLINIC_LAT, CLINIC_LNG]).addTo(map).bindPopup("<b>Halcyon Clinic</b><br>Stadium Bypass Road, Palayapettai, Palakkad").openPopup();
+  L.marker([CLINIC_LAT, CLINIC_LNG]).addTo(map).bindPopup("<b>{{ pin_title|escapejs }}</b><br>{{ pin_addr|escapejs }}").openPopup();
   L.marker([10.7740, 76.6532]).addTo(map).bindPopup("Indira Gandhi Municipal Stadium, Palakkad");
   L.marker([10.7708, 76.6514]).addTo(map).bindPopup("Palakkad Town Railway Station");
 
