@@ -230,7 +230,7 @@
     "phone": "0491 254 4567",
     "latitude": 10.775,
     "longitude": 76.651,
-    "hours_summary": "Mon–Sat 9:00 to 18:00",
+    "hours_summary": "Monâ€“Sat 9:00 to 18:00",
     "owner": null,
     "is_active": true,
     "created_at": "2026-12-29T15:15:41.339Z"
@@ -247,7 +247,7 @@
     "phone": "086060 48999",
     "latitude": 10.7685,
     "longitude": 76.6578,
-    "hours_summary": "Mon–Sat 9:00 to 18:00",
+    "hours_summary": "Monâ€“Sat 9:00 to 18:00",
     "owner": null,
     "is_active": true,
     "created_at": "2026-12-29T15:15:41.380Z"
@@ -264,7 +264,7 @@
     "phone": "0491 251 5717",
     "latitude": 10.7658,
     "longitude": 76.6535,
-    "hours_summary": "Mon–Sat 9:00 to 18:00",
+    "hours_summary": "Monâ€“Sat 9:00 to 18:00",
     "owner": null,
     "is_active": true,
     "created_at": "2026-12-29T15:15:41.382Z"
@@ -281,7 +281,7 @@
     "phone": "0491 252 3400",
     "latitude": 10.7742,
     "longitude": 76.6502,
-    "hours_summary": "Mon–Sat 9:00 to 18:00",
+    "hours_summary": "Monâ€“Sat 9:00 to 18:00",
     "owner": null,
     "is_active": true,
     "created_at": "2026-12-29T15:15:41.383Z"
